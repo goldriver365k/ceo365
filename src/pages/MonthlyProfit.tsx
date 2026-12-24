@@ -8,7 +8,7 @@ import CalcTitle from '../components/PageTitle';
 import ResultPanel, { summarize } from '../components/ResultPanel';
 import type { CalcMeta } from '../data/catalog';
 import { useStoreInfo } from '../lib/storage';
-import { numberError, toNumber, useSaved } from './useCustomForm';
+import { focusFirstInvalid, numberError, toNumber, useResultFocus, useSaved } from './useCustomForm';
 
 const ids = ['sales', 'days', 'avgSpend', ...costItems.map((c) => c.id), 'deliveryShare'];
 const blank = Object.fromEntries(ids.map((i) => [i, ''])) as Record<string, string>;
@@ -24,6 +24,7 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
   const [raw, setRaw] = useState<Record<string, string>>(() => ({ ...blank, ...saved?.raw }));
   const [sim, setSim] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const { ref: resultRef, reveal } = useResultFocus();
   const store = useStoreInfo();
 
   const opts = (id: string) => (id === 'sales' ? { required: true, positive: true } : id === 'days' ? { required: true, positive: true, max: 31 } : id === 'deliveryShare' ? { max: 100 } : {});
@@ -75,7 +76,7 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
     <>
       <CalcTitle meta={meta} />
       <div className="calc">
-        <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) save(raw, summarize(output)); else setNotice('입력값을 확인해 주세요.'); }}>
+        <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) { save(raw, summarize(output)); reveal(); } else { setNotice(''); focusFirstInvalid(); } }}>
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => setRaw(example)}>예시 입력</button>
@@ -83,19 +84,25 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
             {Object.values(storeValues).some(Boolean) && <button type="button" onClick={() => setRaw((p) => ({ ...p, ...Object.fromEntries(Object.entries(storeValues).filter(([, v]) => v).map(([k, v]) => [k, addCommas(v)])) }))}>내 매장 정보 불러오기</button>}
           </div>
           <p className="muted">모든 금액은 <b>월 기준, 부가세 제외</b>(또는 모두 포함)로 통일해 입력하세요.</p>
+          <h3 className="group">매출</h3>
           {field('sales', '월매출', '원')}
           {field('days', '영업일수', '일')}
           {field('avgSpend', '객단가', '원')}
-          {costItems.map((c) => field(c.id, `${c.label}${c.variable ? ' · 변동비' : ''}`, '원'))}
-          {field('deliveryShare', '배달 매출 비중(시뮬레이션용)', '%')}
+          <h3 className="group">변동비 <small>매출에 따라 늘고 주는 비용</small></h3>
+          {costItems.filter((c) => c.variable).map((c) => field(c.id, c.label, '원'))}
+          <h3 className="group">고정비 <small>매출과 상관없이 나가는 비용</small></h3>
+          {costItems.filter((c) => !c.variable).map((c) => field(c.id, c.label, '원'))}
+          <p className="running">총운영비 <b>{formatValue(a.total)}</b></p>
+          <h3 className="group">시뮬레이션용 <small>선택</small></h3>
+          {field('deliveryShare', '배달 매출 비중', '%')}
           <div className="actions">
-            <button className="btn" type="submit">계산하기</button>
+            <button className="btn" type="submit">결과 저장</button>
             <button type="button" className="btn ghost" onClick={() => { setRaw(blank); setSim({}); setSubmitted(false); setNotice(''); }}>초기화</button>
           </div>
           <p className="notice" role="status">{notice}</p>
         </form>
-        <div className="result-col">
-          {output ? <ResultPanel title={meta.name} output={output} /> : <p className="card empty">월매출과 영업일수를 입력하면 결과가 표시됩니다.</p>}
+        <div ref={resultRef} className="result-col">
+          {output ? <ResultPanel title={meta.name} output={output} /> : <p className="card empty">월매출과 영업일수를 입력하면 결과가 바로 표시됩니다. ‘결과 저장’을 누르면 계산기록에 남습니다.</p>}
           {output && a.total > 0 && (
             <section className="card">
               <h2>비용 구성비</h2>
@@ -117,7 +124,7 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
               <div className="two">
                 {simFields.map(([k, label, unit]) => {
                   const disabled = k === 'newDeliveryShare' && !delivery;
-                  return <FieldInput key={k} field={{ id: `sim-${k}`, label, unit, example: '', help: disabled ? '배달 매출 비중을 먼저 입력하세요.' : undefined }} value={sim[k] ?? ''} error={numberError(sim[k] ?? '', k === 'newDeliveryShare' ? { max: 100 } : {})} onChange={(v) => setSim((s) => ({ ...s, [k]: v }))} />;
+                  return <FieldInput key={k} field={{ id: `sim-${k}`, label, unit, example: '', help: disabled ? '배달 매출 비중을 먼저 입력하세요.' : undefined }} value={disabled ? '' : (sim[k] ?? '')} disabled={disabled} error={numberError(sim[k] ?? '', k === 'newDeliveryShare' ? { max: 100 } : {})} onChange={(v) => setSim((s) => ({ ...s, [k]: v }))} />;
                 })}
               </div>
               {changed && (

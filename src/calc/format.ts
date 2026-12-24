@@ -18,7 +18,7 @@ export type Format = 'won' | 'percent' | 'number' | 'text';
 export const formatValue = (value: number | string, format: Format = 'won', unit = ''): string => {
   if (typeof value === 'string') return value;
   if (!Number.isFinite(value)) return '계산 불가';
-  const digits = format === 'won' ? 0 : 2;
+  const digits = format === 'won' ? 0 : format === 'percent' ? 1 : 2;
   const n = value.toLocaleString('ko-KR', { maximumFractionDigits: digits });
   const out = n === '-0' ? '0' : n;
   if (format === 'won') return `${out}원`;

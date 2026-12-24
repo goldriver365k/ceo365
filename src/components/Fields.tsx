@@ -1,9 +1,9 @@
 import { addCommas } from '../calc/format';
 import type { Field } from '../calc/types';
 
-export default function FieldInput({ field: f, value, error, onChange }: { field: Field; value: string; error?: string | null; onChange: (v: string) => void }) {
+export default function FieldInput({ field: f, value, error, onChange, disabled = false }: { field: Field; value: string; error?: string | null; onChange: (v: string) => void; disabled?: boolean }) {
   const id = `f-${f.id}`;
-  const common = { id, value, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-e` : undefined };
+  const common = { id, value, disabled, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-e` : undefined };
   return (
     <div className="field">
       <label htmlFor={id}>{f.label}{f.optional && <em> (선택)</em>}</label>
@@ -17,7 +17,7 @@ export default function FieldInput({ field: f, value, error, onChange }: { field
         <textarea {...common} rows={6} placeholder={f.example} onChange={(e) => onChange(e.target.value)} />
       ) : (
         <div className="input-unit">
-          <input {...common} inputMode="decimal" autoComplete="off" placeholder="0" onChange={(e) => onChange(addCommas(e.target.value))} />
+          <input {...common} inputMode="decimal" autoComplete="off" placeholder={f.example ? `예: ${addCommas(f.example)}` : ''} onChange={(e) => onChange(addCommas(e.target.value))} />
           {f.unit && <span>{f.unit}</span>}
         </div>
       )}

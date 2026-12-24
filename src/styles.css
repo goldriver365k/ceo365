@@ -190,3 +190,21 @@ details.card summary { min-height: 36px; }
 .search-link svg { flex: none; }
 /* 상단 이름: 버튼처럼 보이지 않게 테두리·그림자 제거 */
 .brand { border: 0; box-shadow: none; padding-left: 0; }
+
+/* 계산기 페이지 Impeccable 검토 반영 */
+.result h2:focus { outline: none; }
+.result h2:focus-visible { outline: 3px solid var(--primary-strong); outline-offset: 4px; border-radius: 6px; }
+.result-detail { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+.result-detail summary { min-height: 44px; display: flex; align-items: center; color: var(--primary); }
+details summary, details.card summary { min-height: 44px; display: flex; align-items: center; }
+h3.group { margin: 22px 0 6px; font-size: 1.02rem; font-weight: 900; color: var(--c, var(--text)); }
+h3.group small { margin-left: 6px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.running { display: flex; justify-content: space-between; margin: 6px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--soft); font-weight: 700; }
+.running b { font-size: 1.1rem; }
+input:disabled { opacity: .55; cursor: not-allowed; }
+.fav-msg:empty { display: none; }
+.breadcrumb a { padding: 0 6px; margin: 0 -6px; }
+/* PC: 긴 입력칸 옆에 결과가 늘 보이게 (결과 칸이 짧은 화면만) */
+@media (min-width: 900px) {
+  .result-col.stick { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
+}

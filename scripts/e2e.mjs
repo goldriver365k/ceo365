@@ -30,7 +30,7 @@ for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
   for (const c of calculators) {
     await page.goto(`${base}/calculators/${c.slug}`);
     await page.getByRole('button', { name: '예시 입력' }).click();
-    await page.getByRole('button', { name: '계산하기' }).click();
+    await page.getByRole('button', { name: '결과 저장' }).click();
     check(await page.locator('.result-main').count() === 1, `${width} 결과 없음 ${c.slug}`);
     const text = await page.locator('main').innerText();
     check(!/NaN|Infinity|undefined/.test(text), `${width} 잘못된 값 ${c.slug}`);
@@ -58,12 +58,12 @@ await page.goto(`${base}/favorites`);
 check(await page.getByText('손익분기점 계산기').count() === 1, '즐겨찾기 목록');
 // 빈값 오류, 계산, 복사
 await page.goto(`${base}/calculators/break-even`);
-await page.getByRole('button', { name: '계산하기' }).click();
+await page.getByRole('button', { name: '결과 저장' }).click();
 check(await page.locator('.field .error').count() >= 3, '빈값 오류 표시');
 await page.getByLabel('월 고정비').fill('9000000');
 check(await page.getByLabel('월 고정비').inputValue() === '9,000,000', '천 단위 쉼표');
 await page.getByRole('button', { name: '예시 입력' }).click();
-await page.getByRole('button', { name: '계산하기' }).click();
+await page.getByRole('button', { name: '결과 저장' }).click();
 await page.getByRole('button', { name: '결과 복사' }).click();
 check((await page.evaluate(() => navigator.clipboard.readText())).includes('손익분기 월매출'), '결과 복사');
 // 기록 불러오기·삭제
@@ -96,7 +96,7 @@ check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), 
 check((await (await fetch(`${base}/manifest.webmanifest`)).json()).icons.length >= 2, 'manifest');
 await context.setOffline(true);
 await page.goto(`${base}/calculators/margin`);
-check(await page.getByRole('button', { name: '계산하기' }).count() === 1, '오프라인 실행');
+check(await page.getByRole('button', { name: '결과 저장' }).count() === 1, '오프라인 실행');
 await context.setOffline(false);
 // SEO 정적 파일
 const html = await (await fetch(`${base}/calculators/break-even.html`)).text();

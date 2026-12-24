@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { exampleRaw, initialRaw, runCalculator, validateField, visibleFields } from '../calc/run';
 import type { Raw, StoreKey } from '../calc/types';
@@ -16,6 +16,7 @@ import { addHistory, getHistory, useHistory, useStoreInfo } from '../lib/storage
 import FoodCost from './FoodCost';
 import MonthlyProfit from './MonthlyProfit';
 import NotFound from './NotFound';
+import { focusFirstInvalid, useResultFocus } from './useCustomForm';
 
 export default function CalculatorPage() {
   const { slug = '' } = useParams();
@@ -31,8 +32,8 @@ export default function CalculatorPage() {
     <div className={`shell ${toneOf(meta.category)}`}>
       <Sidebar meta={meta} />
       <div className="shell-main">
-        <Switcher key={slug} meta={meta} />
         {body}
+        <Switcher key={slug} meta={meta} />
         <Related meta={meta} />
       </div>
     </div>
@@ -47,8 +48,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
   const [year, setYear] = useState(() => Number(saved?.raw._year) || defaultYear());
   const [submitted, setSubmitted] = useState(false);
   const [notice, setNotice] = useState('');
-  const resultRef = useRef<HTMLDivElement>(null);
-  const [scroll, setScroll] = useState(0);
+  const { ref: resultRef, reveal } = useResultFocus();
   const store = useStoreInfo();
   const history = useHistory();
   const last = history.find((h) => h.slug === meta.slug);
@@ -57,18 +57,17 @@ function Declarative({ meta }: { meta: CalcMeta }) {
   const storeFields = calc.fields.filter((f) => f.storeKey && store[f.storeKey as StoreKey]);
   const set = (id: string, v: string) => setRaw((p) => ({ ...p, [id]: v }));
 
-  useEffect(() => { if (scroll) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [scroll]);
-
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
     if (result.status !== 'ok') {
-      setNotice(result.status === 'invalid' ? '입력값을 확인해 주세요.' : '');
+      setNotice('');
+      if (result.status === 'invalid') focusFirstInvalid();
       return;
     }
     const ok = addHistory({ slug: meta.slug, raw: { ...raw, ...(calc.usesYear ? { _year: String(year) } : {}) }, summary: summarize(result.output) });
-    setNotice(ok ? '' : '기기 저장 공간을 사용할 수 없어 기록을 저장하지 못했습니다.');
-    setScroll((n) => n + 1);
+    setNotice(ok ? '계산기록에 저장했습니다.' : '기기 저장 공간을 사용할 수 없어 기록을 저장하지 못했습니다.');
+    reveal();
   };
 
   return (
@@ -95,15 +94,15 @@ function Declarative({ meta }: { meta: CalcMeta }) {
             return <FieldInput key={f.id} field={f} value={value} error={error} onChange={(v) => set(f.id, v)} />;
           })}
           <div className="actions">
-            <button className="btn" type="submit">계산하기</button>
+            <button className="btn" type="submit">결과 저장</button>
             <button className="btn ghost" type="button" onClick={() => { setRaw(initialRaw(calc)); setSubmitted(false); setNotice(''); }}>초기화</button>
           </div>
-          {notice && <p className="error" role="alert">{notice}</p>}
+          <p className="notice" role="status">{notice}</p>
         </form>
-        <div ref={resultRef} className="result-col">
+        <div ref={resultRef} className="result-col stick">
           {result.status === 'ok' && <ResultPanel title={meta.name} output={result.output} />}
           {result.status === 'error' && <p className="card error" role="alert">{result.message}</p>}
-          {result.status === 'invalid' && <p className="card empty">값을 입력하면 결과가 바로 표시됩니다.</p>}
+          {result.status === 'invalid' && <p className="card empty">값을 입력하면 결과가 바로 표시됩니다. ‘결과 저장’을 누르면 계산기록에 남습니다.</p>}
           <Basis formula={calc.formula} basis={calc.basis} keys={calc.sources} />
         </div>
       </div>
