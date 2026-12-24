@@ -19,6 +19,7 @@ export default function ResultPanel({ title, output }: { title: string; output: 
   const [main, ...rest] = [...output.results].sort((a, b) => Number(!!b.main) - Number(!!a.main));
   return (
     <section className="card result" aria-label="계산 결과">
+      <h2 className="step"><b>2</b>계산 결과</h2>
       <p className="result-label">{main.label}</p>
       <p className={`result-main ${tone(main)}`}>{text(main)}</p>
       <dl>

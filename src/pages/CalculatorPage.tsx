@@ -5,6 +5,8 @@ import type { Raw, StoreKey } from '../calc/types';
 import { addCommas } from '../calc/format';
 import { definitions } from '../calculators';
 import Basis from '../components/Basis';
+import { Related, Sidebar, Switcher } from '../components/CalcNav';
+import { toneOf } from '../lib/tone';
 import FieldInput from '../components/Fields';
 import CalcTitle from '../components/PageTitle';
 import ResultPanel, { summarize } from '../components/ResultPanel';
@@ -20,10 +22,21 @@ export default function CalculatorPage() {
   const { key } = useLocation();
   const meta = calculators.find((c) => c.slug === slug);
   if (!meta) return <NotFound />;
-  if (slug === 'food-cost') return <FoodCost key={key} meta={meta} />;
-  if (slug === 'monthly-profit') return <MonthlyProfit key={key} meta={meta} />;
-  if (!definitions[slug]) return <><CalcTitle meta={meta} /><p className="card empty">준비 중인 계산기입니다.</p></>;
-  return <Declarative key={key} meta={meta} />;
+  const body =
+    slug === 'food-cost' ? <FoodCost key={key} meta={meta} />
+    : slug === 'monthly-profit' ? <MonthlyProfit key={key} meta={meta} />
+    : definitions[slug] ? <Declarative key={key} meta={meta} />
+    : <><CalcTitle meta={meta} /><p className="card empty">준비 중인 계산기입니다.</p></>;
+  return (
+    <div className={`shell ${toneOf(meta.category)}`}>
+      <Sidebar meta={meta} />
+      <div className="shell-main">
+        <Switcher key={slug} meta={meta} />
+        {body}
+        <Related meta={meta} />
+      </div>
+    </div>
+  );
 }
 
 function Declarative({ meta }: { meta: CalcMeta }) {
@@ -63,6 +76,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
       <CalcTitle meta={meta} />
       <div className="calc">
         <form className="card" onSubmit={submit} noValidate>
+          <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => { setRaw(exampleRaw(calc)); setNotice(''); }}>예시 입력</button>
             {last && <button type="button" onClick={() => { setRaw({ ...initialRaw(calc), ...last.raw }); if (last.raw._year) setYear(Number(last.raw._year)); }}>이전 값 불러오기</button>}

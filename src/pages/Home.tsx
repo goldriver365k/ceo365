@@ -1,6 +1,8 @@
 import { ArrowRight, Lock, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Faq from '../components/Faq';
+import HomeCatalog from '../components/HomeCatalog';
 import CategoryIcon from '../components/Icon';
 import { calculators, categories, popularSlugs } from '../data/catalog';
 import { search } from '../lib/search';
@@ -62,6 +64,8 @@ export default function Home() {
           </Link>
         ))}
       </div>
+      <HomeCatalog />
+      <Faq />
     </>
   );
 }

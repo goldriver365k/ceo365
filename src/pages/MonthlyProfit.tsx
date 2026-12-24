@@ -76,6 +76,7 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
       <CalcTitle meta={meta} />
       <div className="calc">
         <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) save(raw, summarize(output)); else setNotice('입력값을 확인해 주세요.'); }}>
+          <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => setRaw(example)}>예시 입력</button>
             {last && <button type="button" onClick={() => setRaw({ ...blank, ...last.raw })}>이전 값 불러오기</button>}

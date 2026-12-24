@@ -77,6 +77,7 @@ export default function FoodCost({ meta }: { meta: CalcMeta }) {
       <CalcTitle meta={meta} />
       <div className="calc">
         <form noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) save(form, `${summarize(output)} (원가율 ${formatValue(output.results[1].value, 'percent')})`, rows); else setNotice('입력값을 확인해 주세요.'); }}>
+          <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => { setForm(example); setRows(exampleRows()); }}>예시 입력</button>
             {last && <button type="button" onClick={() => { setForm({ ...blank, ...last.raw }); setRows(last.extra as Row[]); }}>이전 값 불러오기</button>}
