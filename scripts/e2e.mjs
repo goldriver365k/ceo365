@@ -100,6 +100,14 @@ await page.getByLabel('구매 단위').selectOption('kg');
 check(await page.locator('.result-main').innerText() === '2,160원', 'kg 환산');
 await page.getByRole('textbox', { name: '판매가격' }).fill('10000');
 check((await page.locator('.result').innerText()).includes('23.8%'), '원가율');
+await page.getByLabel('사업자 과세유형').selectOption('exempt');
+check((await page.locator('.result').innerText()).includes('21.6%'), '면세 원가율');
+await page.goto(`${base}/calculators/selling-price`);
+await page.getByLabel('1인분 원가').fill('3200');
+await page.getByLabel('목표 원가율').fill('32');
+check(await page.locator('.result-main').innerText() === '11,000원', '일반 권장가');
+await page.getByLabel('사업자 과세유형').selectOption('simple');
+check(await page.locator('.result-main').innerText() === '10,200원', '간이 권장가');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

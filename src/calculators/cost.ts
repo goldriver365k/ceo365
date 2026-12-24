@@ -1,6 +1,7 @@
+import { bizOptions, keepRate, type BizType } from '../calc/menuCost';
 import { ceil, pct } from '../calc/common';
 import { CalcError, type Calculator } from '../calc/types';
-import { f1, main, num, pc, r, rn, rp, w, won } from './fields';
+import { f1, main, num, pc, r, rn, rp, w, won, select } from './fields';
 
 export const costCalculators: Record<string, Calculator> = {
   yield: {
@@ -42,18 +43,27 @@ export const costCalculators: Record<string, Calculator> = {
   },
   'selling-price': {
     fields: [
-      won('cost', '1인분 원가(부가세 별도)', 3200, { positive: true }),
+      select('biz', '사업자 과세유형', bizOptions),
+      won('cost', '1인분 원가', 3200, { positive: true, help: '일반과세자는 부가세를 뺀 금액, 간이·면세는 지불한 금액' }),
       pc('rate', '목표 원가율', 32, { positive: true }),
     ],
     compute: (v) => {
       const cost = v.n('cost'), price = cost / (v.n('rate') / 100);
+      const biz = v.s('biz') as BizType;
+      if (biz !== 'general') {
+        const sale = ceil(price / keepRate(biz) / 100) * 100, received = sale * keepRate(biz);
+        return {
+          results: [main('권장 판매가', sale), r(biz === 'simple' ? '부가세 부담을 뺀 금액' : '받는 금액', received), r('1개당 매출총이익', received - cost), rp('마진율', pct(received - cost, received))],
+          insights: [biz === 'simple' ? '간이과세(음식점)의 부가세 부담 약 1.5%를 반영해 100원 단위로 올림했습니다.' : '부가세를 더하지 않고 100원 단위로 올림했습니다.'],
+        };
+      }
       return {
         results: [main('권장 판매가(부가세 포함)', ceil((price * 1.1) / 100) * 100), r('공급가액(부가세 별도)', price), r('1개당 매출총이익', price - cost), rp('마진율', pct(price - cost, price))],
         insights: ['부가세 포함 권장가는 100원 단위로 올림했습니다. 실제 판매가는 상권과 경쟁 가격을 함께 고려하세요.'],
       };
     },
-    formula: ['공급가액 = 원가 ÷ 목표 원가율', '부가세 포함 판매가 = 공급가액 × 1.1 (100원 올림)'],
-    basis: ['원가율은 부가세를 뺀 금액끼리 비교합니다. 면세사업자는 공급가액을 판매가로 사용하세요.'],
+    formula: ['공급가액 = 원가 ÷ 목표 원가율', '일반과세: 판매가 = 공급가액 × 1.1', '간이(음식점): 판매가 = 공급가액 ÷ (1 − 1.5%) · 면세: 판매가 = 공급가액 (모두 100원 올림)'],
+    basis: ['원가율은 부가세 부담을 뺀 금액끼리 비교합니다.', '간이 1.5% = 음식점업 부가가치율 15% × 10%.'],
   },
   margin: {
     fields: [won('price', '판매가격', 10000, { positive: true }), won('cost', '원가', 3500)],

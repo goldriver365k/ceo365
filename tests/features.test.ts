@@ -19,6 +19,15 @@ describe('메뉴 원가', () => {
     expect(ingredientCost({ ...pork, tax: 'exempt', price: 12000, buyWeight: 1 * units.kg.factor, yieldPct: 100 })).toBeCloseTo(2160);
     expect(ingredientCost({ ...pork, tax: 'exempt', price: 6000, buyWeight: 30, useWeight: 2, yieldPct: 100 })).toBeCloseTo(400);
   });
+  it('과세유형별 판매가·원가', () => {
+    const base = { ingredients: [{ ...pork, tax: 'included' as const }], sauce: 0, packaging: 0, directTax: 'included' as const, salePrice: 10000, saleTax: 'included' as const, targetRate: 32 };
+    const general = menuCost(base), simple = menuCost({ ...base, biz: 'simple' }), exempt = menuCost({ ...base, biz: 'exempt' });
+    expect(general.sale).toBeCloseTo(10000 / 1.1);
+    expect(simple.sale).toBeCloseTo(9850);
+    expect(exempt.sale).toBe(10000);
+    expect(exempt.food).toBeCloseTo(general.food * 1.1);
+    expect(simple.targetPrice).toBeCloseTo(exempt.targetPrice / 0.985);
+  });
   it('0 중량·수율은 원가 0', () => {
     expect(ingredientCost({ ...pork, buyWeight: 0 })).toBe(0);
     expect(ingredientCost({ ...pork, yieldPct: 0 })).toBe(0);
