@@ -174,6 +174,15 @@ for (const width of [360, 1280]) {
   }
 }
 await page.setViewportSize({ width: 390, height: 844 });
+// 시급 계산기: 주/월 근무일 선택
+await page.goto(`${base}/calculators/wage`);
+await page.getByRole('button', { name: '예시 입력' }).click();
+check(await page.getByLabel('주 근무일수').count() === 1 && await page.getByLabel('월 근무일수').count() === 0, '주 방식');
+await page.getByLabel('근무일 입력 방식').selectOption('month');
+check(await page.getByLabel('주 근무일수').count() === 0, '월 방식');
+await page.getByLabel('시급', { exact: true }).fill('10000');
+await page.getByLabel('월 근무일수').fill('22');
+check(await page.locator('.result-main').innerText() === '2,080,000원', '월 근무일 급여');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');
