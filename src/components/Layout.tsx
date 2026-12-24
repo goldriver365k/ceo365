@@ -19,7 +19,7 @@ export default function Layout() {
           {!isToss && pathname !== '/' && (
             <button className="icon-btn" onClick={() => (key === 'default' ? navigate('/') : navigate(-1))} aria-label="뒤로가기"><ChevronLeft /></button>
           )}
-          <Link to="/" className="brand"><span className="brand-mark" aria-hidden />사장님365<small>CEO365</small></Link>
+          <Link to="/" className="brand"><span className="brand-mark" aria-hidden />사장님계산기<small>CEO365</small></Link>
           <nav className="topnav" aria-label="주요 메뉴">
             <NavLink to="/" end>홈</NavLink>
             <NavLink to="/calculators" end>전체 계산기</NavLink>
@@ -32,7 +32,7 @@ export default function Layout() {
       <main className="wrap"><Outlet /></main>
       <footer className="footer">
         <div className="wrap">
-          <p className="footer-brand">사장님<span>365</span></p>
+          <p className="footer-brand">사장님계산기 <span>CEO365</span></p>
           <p>계산 결과는 참고용 추정치이며 세무·노무·법률 자문이나 증빙 자료가 아닙니다.</p>
           <p>입력한 값은 이 기기에만 저장되며 서버로 전송하지 않습니다.</p>
           <p><Link to="/standards">계산 기준·출처</Link></p>

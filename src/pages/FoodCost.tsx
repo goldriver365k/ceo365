@@ -8,7 +8,7 @@ import FieldInput from '../components/Fields';
 import CalcTitle from '../components/PageTitle';
 import ResultPanel, { summarize } from '../components/ResultPanel';
 import type { CalcMeta } from '../data/catalog';
-import { numberError, toNumber, useSaved } from './useCustomForm';
+import { focusFirstInvalid, numberError, toNumber, useResultFocus, useSaved } from './useCustomForm';
 
 type Row = { key: string; name: string; price: string; buyWeight: string; useWeight: string; yieldPct: string; tax: TaxType; unit?: Unit };
 const newRow = (p: Partial<Row> = {}): Row => ({ key: Math.random().toString(36).slice(2), name: '', price: '', buyWeight: '', useWeight: '', yieldPct: '100', tax: 'exempt', unit: 'g', ...p });
@@ -34,6 +34,7 @@ export default function FoodCost({ meta }: { meta: CalcMeta }) {
   const [form, setForm] = useState<typeof blank>(() => ({ ...blank, ...saved?.raw }));
   const [rows, setRows] = useState<Row[]>(() => (saved?.extra as Row[] | undefined) ?? [newRow()]);
   const [submitted, setSubmitted] = useState(false);
+  const { ref: resultRef, reveal } = useResultFocus();
   const set = (k: keyof typeof blank, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const patch = (key: string, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
 
@@ -59,19 +60,21 @@ export default function FoodCost({ meta }: { meta: CalcMeta }) {
     if (sold && target) insights.push(m.foodRate > target ? `⚠ 설정한 목표(${target}%)보다 원가율이 높습니다. 판매가격 변경에 따른 이익 변화를 확인하세요.` : `원가율이 목표(${target}%) 이내입니다.`);
     if (!sold) insights.push('판매가격을 입력하면 원가율과 매출총이익도 계산합니다.');
     insights.push('원가·이익은 부가세를 뺀 금액 기준입니다.');
+    const DETAIL = '재료별 원가와 세부 내역';
+    const rateLabel = target ? `식재료 원가율 · 목표 ${target}% ${m.foodRate > target ? '초과' : '이내'}` : '식재료 원가율(소스 포함)';
     output = {
       results: [
-        { label: '1인분 원가', value: m.total, main: true },
-        ...(sold ? [
-          { label: '식재료 원가율(소스 포함)', value: m.foodRate, format: 'percent' as const },
-          ...(toNumber(form.packaging) ? [{ label: '포장 포함 원가율', value: m.totalRate, format: 'percent' as const }] : []),
-          { label: '1개당 매출총이익', value: m.grossProfit, signed: true },
-          { label: '판매가(부가세 제외)', value: m.sale },
-        ] : []),
+        ...(sold ? [{ label: rateLabel, value: m.foodRate, format: 'percent' as const, main: true, ...(target ? { tone: m.foodRate > target ? 'loss' as const : 'gain' as const } : {}) }] : []),
+        { label: '1인분 원가', value: m.total, main: !sold },
         ...(target ? [{ label: `목표 원가율 판매가${form.saleTax === 'included' ? '(부가세 포함)' : ''}`, value: targetPrice }] : []),
-        ...m.lines.map((l, i) => ({ label: `재료: ${l.name || `${i + 1}번`}`, value: l.cost })),
-        { label: '총 식재료 원가', value: m.food },
-        { label: '기타 직접비용(소스·포장)', value: m.direct },
+        ...(sold ? [
+          { label: '1개당 매출총이익', value: m.grossProfit, signed: true },
+          ...(toNumber(form.packaging) > 0 ? [{ label: '포장 포함 원가율', value: m.totalRate, format: 'percent' as const }] : []),
+        ] : []),
+        ...m.lines.map((l, i) => ({ label: `재료: ${l.name || `${i + 1}번`}`, value: l.cost, detail: DETAIL })),
+        { label: '총 식재료 원가', value: m.food, detail: DETAIL },
+        { label: '기타 직접비용(소스·포장)', value: m.direct, detail: DETAIL },
+        ...(sold ? [{ label: '판매가(부가세 제외)', value: m.sale, detail: DETAIL }] : []),
       ],
       insights,
     };
@@ -88,7 +91,7 @@ export default function FoodCost({ meta }: { meta: CalcMeta }) {
     <>
       <CalcTitle meta={meta} />
       <div className="calc">
-        <form noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) { const rate = output.results.find((x) => x.label.startsWith('식재료 원가율')); save(form, summarize(output) + (rate ? ` (원가율 ${formatValue(rate.value, 'percent')})` : ''), rows); } else setNotice('입력값을 확인해 주세요.'); }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) { const cost = output.results.find((x) => x.label === '1인분 원가' && !x.main); save(form, summarize(output) + (cost ? ` (1인분 원가 ${formatValue(cost.value)})` : ''), rows); reveal(); } else { setNotice(''); focusFirstInvalid(); } }}>
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => { setForm(example); setRows(exampleRows()); }}>예시 입력</button>
@@ -117,14 +120,14 @@ export default function FoodCost({ meta }: { meta: CalcMeta }) {
             {sel('saleTax', '판매가격의 부가세', [taxOptions[1], { value: 'excluded', label: '부가세 별도·면세' }])}
             {num('targetRate', '목표 원가율', '%', { positive: true, max: 100 })}
             <div className="actions">
-              <button className="btn" type="submit">계산하기</button>
+              <button className="btn" type="submit">결과 저장</button>
               <button type="button" className="btn ghost" onClick={() => { setForm(blank); setRows([newRow()]); setSubmitted(false); setNotice(''); }}>초기화</button>
             </div>
             <p className="notice" role="status">{notice}</p>
           </div>
         </form>
-        <div className="result-col">
-          {output ? <ResultPanel title={meta.name} output={output} /> : <p className="card empty">재료의 가격과 양을 입력하면 결과가 표시됩니다.</p>}
+        <div ref={resultRef} className="result-col stick">
+          {output ? <ResultPanel title={meta.name} output={output} /> : <p className="card empty">재료의 가격과 양을 입력하면 결과가 바로 표시됩니다. ‘결과 저장’을 누르면 계산기록에 남습니다.</p>}
           <Basis formula={['재료 원가 = 구매가(부가세 제외) × 사용량 ÷ (구매량 × 수율)', '1인분 원가 = 재료 원가 합 + 소스·부재료 + 포장', '원가율 = (재료 + 소스) ÷ 판매가(부가세 제외) × 100']} basis={['부가세 포함 금액은 1.1로 나눠 통일합니다. 간이·면세사업자는 모두 "면세/별도"로 두면 지불한 금액 그대로 계산합니다.', '사용량은 손질 후 실제 그릇에 들어가는 양입니다. 1kg=1,000g, 1L=1,000ml 로 환산합니다.']} />
         </div>
       </div>

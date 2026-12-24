@@ -8,7 +8,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 
 const pages = [
   ...calculators.map((c) => [`/calculators/${c.slug}`, c.name, c.description]),
-  ...categories.map((c) => [`/category/${c.id}`, `${c.name} 계산기`, `사장님365의 ${c.name} 도구 모음입니다.`]),
+  ...categories.map((c) => [`/category/${c.id}`, `${c.name} 계산기`, `사장님계산기의 ${c.name} 도구 모음입니다.`]),
   ...supportPages.map((s) => [`/support/${s.slug}`, s.name, s.description]),
   ['/calculators', '전체 계산기', '소상공인·외식업 사장님을 위한 50가지 경영 계산기.'],
   ['/standards', '계산 기준·출처', '최저임금, 4대보험, 세금 등 계산에 적용한 기준과 공식 출처입니다.'],
@@ -16,7 +16,7 @@ const pages = [
 
 const set = (html, pattern, value) => html.replace(pattern, (_, a, b) => a + esc(value) + b);
 for (const [path, name, description] of pages) {
-  const title = `${name} | 사장님365`;
+  const title = `${name} | 사장님계산기`;
   let html = template.replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`);
   html = set(html, /(<meta name="description" content=")[^"]*(")/, description);
   html = set(html, /(<meta property="og:title" content=")[^"]*(")/, title);
@@ -24,7 +24,7 @@ for (const [path, name, description] of pages) {
   html = set(html, /(<meta property="og:url" content=")[^"]*(")/, site + path);
   html = set(html, /(<link rel="canonical" href=")[^"]*(")/, site + path);
   // JavaScript 를 실행하지 않는 검색로봇용 본문
-  html = html.replace('<div id="root"></div>', `<div id="root"><h1>${esc(name)}</h1><p>${esc(description)}</p><a href="/">사장님365 홈</a></div>`);
+  html = html.replace('<div id="root"></div>', `<div id="root"><h1>${esc(name)}</h1><p>${esc(description)}</p><a href="/">사장님계산기 홈</a></div>`);
   mkdirSync(`dist${path.slice(0, path.lastIndexOf('/'))}`, { recursive: true });
   writeFileSync(`dist${path}.html`, html);
 }

@@ -30,11 +30,11 @@ for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
   for (const c of calculators) {
     await page.goto(`${base}/calculators/${c.slug}`);
     await page.getByRole('button', { name: '예시 입력' }).click();
-    await page.getByRole('button', { name: '계산하기' }).click();
+    await page.getByRole('button', { name: '결과 저장' }).click();
     check(await page.locator('.result-main').count() === 1, `${width} 결과 없음 ${c.slug}`);
     const text = await page.locator('main').innerText();
     check(!/NaN|Infinity|undefined/.test(text), `${width} 잘못된 값 ${c.slug}`);
-    check(await page.title() === `${c.name} | 사장님365`, `${width} 제목 ${c.slug}`);
+    check(await page.title() === `${c.name} | 사장님계산기`, `${width} 제목 ${c.slug}`);
     await overflow();
   }
   await context.close();
@@ -43,7 +43,8 @@ for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await context.newPage();
 page.on('dialog', (d) => d.accept());
-await page.goto(base);
+// 검색은 전체 계산기 화면에 있다 (홈의 검색창은 제거)
+await page.goto(`${base}/calculators`);
 for (const q of ['원가', '직원', '월급', '배달', '본전', '식재료', '마진', '임대료']) {
   await page.getByRole('searchbox').fill(q);
   check(await page.locator('.search .list a').count() > 0, `검색 결과 없음 ${q}`);
@@ -57,12 +58,12 @@ await page.goto(`${base}/favorites`);
 check(await page.getByText('손익분기점 계산기').count() === 1, '즐겨찾기 목록');
 // 빈값 오류, 계산, 복사
 await page.goto(`${base}/calculators/break-even`);
-await page.getByRole('button', { name: '계산하기' }).click();
+await page.getByRole('button', { name: '결과 저장' }).click();
 check(await page.locator('.field .error').count() >= 3, '빈값 오류 표시');
 await page.getByLabel('월 고정비').fill('9000000');
 check(await page.getByLabel('월 고정비').inputValue() === '9,000,000', '천 단위 쉼표');
 await page.getByRole('button', { name: '예시 입력' }).click();
-await page.getByRole('button', { name: '계산하기' }).click();
+await page.getByRole('button', { name: '결과 저장' }).click();
 await page.getByRole('button', { name: '결과 복사' }).click();
 check((await page.evaluate(() => navigator.clipboard.readText())).includes('손익분기 월매출'), '결과 복사');
 // 기록 불러오기·삭제
@@ -98,18 +99,18 @@ check((await page.locator('.result').innerText()).includes('사용량이 구매�
 await page.getByLabel('구매 단위').selectOption('kg');
 check(await page.locator('.result-main').innerText() === '2,160원', 'kg 환산');
 await page.getByRole('textbox', { name: '판매가격' }).fill('10000');
-check((await page.locator('.result').innerText()).includes('23.76%'), '원가율');
+check((await page.locator('.result').innerText()).includes('23.8%'), '원가율');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');
 check((await (await fetch(`${base}/manifest.webmanifest`)).json()).icons.length >= 2, 'manifest');
 await context.setOffline(true);
 await page.goto(`${base}/calculators/margin`);
-check(await page.getByRole('button', { name: '계산하기' }).count() === 1, '오프라인 실행');
+check(await page.getByRole('button', { name: '결과 저장' }).count() === 1, '오프라인 실행');
 await context.setOffline(false);
 // SEO 정적 파일
 const html = await (await fetch(`${base}/calculators/break-even.html`)).text();
-check(html.includes('<title>손익분기점 계산기 | 사장님365</title>') && html.includes('rel="canonical" href="https://ceo365.netlify.app/calculators/break-even"'), '정적 메타');
+check(html.includes('<title>손익분기점 계산기 | 사장님계산기</title>') && html.includes('rel="canonical" href="https://ceo365.netlify.app/calculators/break-even"'), '정적 메타');
 check((await (await fetch(`${base}/sitemap.xml`)).text()).includes('/calculators/food-cost'), 'sitemap');
 
 // 토스 빌드: 해시 라우팅, 자체 뒤로가기 없음, 확대 비활성화

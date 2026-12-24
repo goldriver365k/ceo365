@@ -1,7 +1,7 @@
 import { calculators, categories, supportPages } from '../data/catalog';
 import { isToss } from '../platform';
 
-const BRAND = '사장님365';
+const BRAND = '사장님계산기';
 
 export const pageMeta = (path: string): [title: string, description: string] => {
   const [, a, b] = path.split('/');

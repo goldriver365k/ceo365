@@ -1,7 +1,24 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { parseNumber } from '../calc/format';
 import { addHistory, getHistory, useHistory } from '../lib/storage';
+
+/** 결과 영역으로 이동하고 결과 제목에 포커스 (화면 낭독기도 결과를 읽는다) */
+export function useResultFocus() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reveal = () => requestAnimationFrame(() => {
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ref.current?.querySelector<HTMLElement>('.result h2')?.focus({ preventScroll: true });
+  });
+  return { ref, reveal };
+}
+
+/** 저장할 수 없을 때(입력 오류): 첫 오류 칸으로 이동 */
+export const focusFirstInvalid = () => requestAnimationFrame(() => {
+  const el = document.querySelector<HTMLElement>('form [aria-invalid="true"]');
+  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el?.focus({ preventScroll: true });
+});
 
 /** 전용 화면 공통: 기록 불러오기/저장, 숫자 검증 */
 export function useSaved(slug: string) {

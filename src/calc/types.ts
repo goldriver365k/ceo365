@@ -30,6 +30,10 @@ export interface Result {
   main?: boolean;
   /** 손익처럼 부호에 따라 녹색/적색 표시 */
   signed?: boolean;
+  /** 좋음/나쁨 색 직접 지정 (예: 목표 초과) */
+  tone?: 'gain' | 'loss';
+  /** 상세 항목: 결과 아래 접는 영역에 표시 */
+  detail?: string;
 }
 
 export interface Output {
