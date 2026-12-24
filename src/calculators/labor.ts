@@ -17,7 +17,9 @@ const rate = (v: Values, id: string, fallback: number) => (v.has(id) ? v.n(id) :
 export const laborCalculators: Record<string, Calculator> = {
   wage: {
     usesYear: true,
-    fields: [hourly(), num('hours', '하루 근로시간', '시간', 8, { positive: true, max: 24 }), num('days', '주 근무일수', '일', 5, { positive: true, max: 7 })],
+    fields: [hourly(), num('hours', '하루 근로시간', '시간', 8, { positive: true, max: 24 }), num('days', '주 근무일수', '일', 5, { positive: true, max: 7 }),
+      num('workDays', '월 근무일수', '일', 22, { optional: true, positive: true, max: 31, help: '이번 달에 실제 일한 날수를 넣으면 그 달 급여를 계산합니다.' }),
+      num('holidayWeeks', '주휴수당 받는 주 수', '주', '', { optional: true, max: 5, showIf: (raw) => !!raw.workDays, help: '비워두면 월 근무일수 ÷ 주 근무일수(소수점 버림)로 계산합니다.' })],
     compute: (v, ctx) => {
       const wage = v.n('hourly'), h = v.n('hours'), weekly = h * v.n('days');
       const paid = weekly + holidayHours(weekly);
@@ -26,9 +28,20 @@ export const laborCalculators: Record<string, Calculator> = {
       const insights = minNote(wage, ctx);
       insights.push(weekly >= 15 ? `주휴시간 ${f1(holidayHours(weekly))}시간을 포함해 월 ${monthlyHours}시간분입니다(세전).` : '주 15시간 미만이라 주휴수당은 포함하지 않았습니다.');
       if (h > 8 || weekly > 40) insights.push('1일 8시간 또는 주 40시간 초과분의 가산수당은 연장근로수당 계산기로 따로 확인하세요.');
-      return { results: [main('예상 월급(세전)', monthly), r('일급', wage * h), r('주급(주휴 포함)', paid * wage), r('연봉 환산', monthly * 12), rn('월 유급시간', monthlyHours, '시간')], insights };
+      const results = [r('일급', wage * h), r('주급(주휴 포함)', paid * wage), r('연봉 환산', monthly * 12), rn('월 유급시간', monthlyHours, '시간')];
+      if (!v.has('workDays')) return { results: [main('예상 월급(세전)', monthly), ...results], insights };
+      // 실제 근무일 기준: 일한 시간 + 개근한 주의 주휴시간
+      const workDays = v.n('workDays');
+      const weeks = v.has('holidayWeeks') ? v.n('holidayWeeks') : Math.floor(workDays / v.n('days') + 1e-9);
+      const holiday = holidayHours(weekly) * weeks * wage;
+      const base = workDays * h * wage;
+      if (weekly >= 15) insights.unshift(`이번 달 급여는 ${f1(workDays)}일 근무와 주휴수당 ${f1(weeks)}주분입니다. 주휴수당은 개근한 주에만 지급하므로 실제 주 수를 확인하세요.`);
+      return {
+        results: [main(`근무일 ${f1(workDays)}일 급여(세전)`, base + holiday), r('근무한 시간분', base), r('주휴수당', holiday), r('월평균 월급(참고)', monthly), ...results],
+        insights,
+      };
     },
-    formula: ['주급 = 시급 × (주 근로시간 + 주휴시간)', '월급 = 시급 × 월 유급시간(주 유급시간 × 365÷7÷12, 올림)'],
+    formula: ['주급 = 시급 × (주 근로시간 + 주휴시간)', '월급 = 시급 × 월 유급시간(주 유급시간 × 365÷7÷12, 올림)', '근무일 급여 = 시급 × (월 근무일수 × 하루 근로시간 + 주휴시간 × 주휴 주 수)'],
     basis: ['주 40시간이면 월 209시간입니다.'],
     sources: ['minimumWage', 'labor'],
   },

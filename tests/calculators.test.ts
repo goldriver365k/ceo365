@@ -62,6 +62,13 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);
     expect(val('wage', { hourly: '10320', hours: '8', days: '5' }, '예상 월급(세전)', 2026)).toBe(2_156_880);
   });
+  it('월 근무일수 기준 급여', () => {
+    const raw = { hourly: '10000', hours: '8', days: '5', workDays: '22' };
+    expect(val('wage', raw, '근무일 22일 급여(세전)')).toBe(2_080_000);
+    expect(val('wage', raw, '주휴수당')).toBe(320_000);
+    expect(val('wage', { ...raw, holidayWeeks: '5' }, '근무일 22일 급여(세전)')).toBe(2_160_000);
+    expect(val('wage', { ...raw, hours: '2' }, '주휴수당')).toBe(0);
+  });
   it('주휴수당', () => {
     expect(val('weekly-holiday-pay', { hourly: '10000', weekly: '20' }, '1주 주휴수당')).toBe(40_000);
     expect(val('weekly-holiday-pay', { hourly: '10000', weekly: '14.5' }, '1주 주휴수당')).toBe(0);
