@@ -34,7 +34,7 @@ for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
     check(await page.locator('.result-main').count() === 1, `${width} 결과 없음 ${c.slug}`);
     const text = await page.locator('main').innerText();
     check(!/NaN|Infinity|undefined/.test(text), `${width} 잘못된 값 ${c.slug}`);
-    check(await page.title() === `${c.name} | 사장님365`, `${width} 제목 ${c.slug}`);
+    check(await page.title() === `${c.name} | 사장님계산기`, `${width} 제목 ${c.slug}`);
     await overflow();
   }
   await context.close();
@@ -99,7 +99,7 @@ check(await page.getByRole('button', { name: '계산하기' }).count() === 1, '�
 await context.setOffline(false);
 // SEO 정적 파일
 const html = await (await fetch(`${base}/calculators/break-even.html`)).text();
-check(html.includes('<title>손익분기점 계산기 | 사장님365</title>') && html.includes('rel="canonical" href="https://ceo365.netlify.app/calculators/break-even"'), '정적 메타');
+check(html.includes('<title>손익분기점 계산기 | 사장님계산기</title>') && html.includes('rel="canonical" href="https://ceo365.netlify.app/calculators/break-even"'), '정적 메타');
 check((await (await fetch(`${base}/sitemap.xml`)).text()).includes('/calculators/food-cost'), 'sitemap');
 
 // 토스 빌드: 해시 라우팅, 자체 뒤로가기 없음, 확대 비활성화

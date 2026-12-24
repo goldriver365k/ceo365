@@ -14,7 +14,7 @@ export const summarize = (o: Output) => {
 
 export default function ResultPanel({ title, output }: { title: string; output: Output }) {
   const [notice, setNotice] = useState('');
-  const full = () => `[사장님365] ${title}\n` + output.results.map((x) => `${x.label}: ${text(x)}`).join('\n');
+  const full = () => `[사장님계산기] ${title}\n` + output.results.map((x) => `${x.label}: ${text(x)}`).join('\n');
   const flash = (m: string) => { setNotice(m); setTimeout(() => setNotice(''), 2500); };
   const [main, ...rest] = [...output.results].sort((a, b) => Number(!!b.main) - Number(!!a.main));
   return (

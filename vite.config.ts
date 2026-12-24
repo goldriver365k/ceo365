@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
             registerType: 'autoUpdate',
             includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
             manifest: {
-              name: '사장님365 – 장사계산기', short_name: '사장님365', lang: 'ko', description: '계산부터 매장 경영까지',
+              name: '사장님계산기 | CEO365', short_name: '사장님계산기', lang: 'ko', description: '계산부터 매장 경영까지',
               theme_color: '#2563E2', background_color: '#F7F9FD', display: 'standalone', start_url: '/',
               icons: [
                 { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },

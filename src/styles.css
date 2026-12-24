@@ -185,3 +185,5 @@ details.card summary { min-height: 36px; }
 }
 /* 좁은 화면에서는 설명이 잘 읽히도록 화살표를 숨긴다 */
 @media (max-width: 719px) { .list a > svg.go { display: none; } .list a { gap: 12px; padding: 14px 4px 14px 14px; } }
+/* 좁은 화면(400px 이하): 이름이 길어져 뒤로가기·설정과 한 줄에 들어가도록 CEO365 표시를 숨긴다 */
+@media (max-width: 400px) { .brand small { display: none; } .brand { padding-right: 10px; gap: 8px; } }

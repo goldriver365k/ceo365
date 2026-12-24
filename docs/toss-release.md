@@ -16,7 +16,7 @@
 
 ## 직접 진행해야 하는 절차
 1. https://apps-in-toss.toss.im/ 에서 가입하고 워크스페이스를 만듭니다. 사업자 정보 등록과 약관 동의가 필요할 수 있습니다.
-2. 미니앱 등록: 표시 이름 `사장님365 – 장사계산기`, 앱 식별자(appName) `ceo365`, 로고 `docs/toss-app-logo-600.png`, 카테고리·소개문·고객센터 정보.
+2. 미니앱 등록: 표시 이름 `사장님계산기 – CEO365`, 앱 식별자(appName) `ceo365`, 로고 `docs/toss-app-logo-600.png`, 카테고리·소개문·고객센터 정보.
 3. 등록된 식별자가 `ceo365`가 아니면 `apps-in-toss.config.ts`의 `appName`을 바꿉니다.
 4. `npm run build:toss` 후 콘솔에 `ceo365.ait`를 업로드합니다(또는 `npx ait deploy`).
 5. 콘솔의 QR로 토스 앱에서 위 항목을 테스트합니다.
