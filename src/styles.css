@@ -181,3 +181,12 @@ details.card summary { min-height: 36px; }
 @media (max-width: 719px) { .list a > svg.go { display: none; } .list a { gap: 12px; padding: 14px 4px 14px 14px; } }
 /* 좁은 화면(400px 이하): 이름이 길어져 뒤로가기·설정과 한 줄에 들어가도록 CEO365 표시를 숨긴다 */
 @media (max-width: 400px) { .brand small { display: none; } .brand { padding-right: 10px; gap: 8px; } }
+
+/* 홈: 짧은 제목 + 검색 바로가기(누르면 전체 계산기의 검색창으로) */
+.intro { padding: 10px 0 0; }
+.intro h1 { font-size: clamp(1.5rem, 4.6vw, 2.4rem); margin-bottom: 14px; }
+.search-link { display: flex; align-items: center; gap: 12px; max-width: 560px; min-height: 56px; margin: 0 auto; padding: 0 20px; background: var(--surface); border: 2px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 1.05rem; text-decoration: none; box-shadow: var(--shadow); text-align: left; }
+.search-link:hover { border-color: var(--primary); color: var(--text); }
+.search-link svg { flex: none; }
+/* 상단 이름: 버튼처럼 보이지 않게 테두리·그림자 제거 */
+.brand { border: 0; box-shadow: none; padding-left: 0; }

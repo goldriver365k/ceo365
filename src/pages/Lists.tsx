@@ -1,6 +1,6 @@
 import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import CalcList from '../components/CalcList';
 import CategoryIcon from '../components/Icon';
 import { calculators, categories, supportPages } from '../data/catalog';
@@ -26,10 +26,12 @@ const inCategory = (id: string) => calculators.filter((c) => c.category === id).
 
 export function AllCalculators() {
   const [filter, setFilter] = useState('all');
+  // 홈의 '계산기 찾기'에서 오면 검색창에 바로 입력할 수 있게
+  const focusSearch = (useLocation().state as { focus?: string } | null)?.focus === 'search';
   return (
     <>
       <h1>전체 계산기 <span className="count">{calculators.length}종</span></h1>
-      <SearchBox />
+      <SearchBox autoFocus={focusSearch} />
       <div className="chips filter" role="group" aria-label="분야 선택">
         {[{ id: 'all', name: '전체' }, ...categories].map((c) => (
           <button key={c.id} type="button" className={c.id === 'all' ? '' : toneOf(c.id)} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.name}</button>

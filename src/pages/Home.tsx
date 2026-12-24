@@ -1,21 +1,25 @@
 import { ArrowRight, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Faq from '../components/Faq';
-import HomeCatalog from '../components/HomeCatalog';
 import CategoryIcon from '../components/Icon';
 import { calculators, categories, popularSlugs } from '../data/catalog';
 import { search } from '../lib/search';
+import { useHistory } from '../lib/storage';
 import { toneOf } from '../lib/tone';
 
-const short: Record<string, string> = { 'food-cost': '메뉴 원가', 'break-even': '손익분기점', 'labor-cost': '인건비', 'delivery-profit': '배달 마진', 'monthly-profit': '월 순이익', 'selling-price': '적정 판매가격' };
+/** 카드에 쓰는 짧은 이름: 목록 이름에서 '계산기'만 뺀 것 (모든 화면에서 같은 이름) */
+const shortName = (name: string) => name.replace(/ ?계산기$/, '');
+const RECENT_MAX = 4;
 
-export function SearchBox() {
+export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const [q, setQ] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (autoFocus) input.current?.focus(); }, [autoFocus]);
   const found = search(q);
   return (
     <div className="search">
-      <div className="search-input"><Search aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="원가, 월급, 배달, 본전…" aria-label="계산기 검색" /></div>
+      <div className="search-input"><Search aria-hidden /><input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="원가, 월급, 배달, 본전…" aria-label="계산기 검색" /></div>
       {q.trim() && (
         <ul className="list">
           {found.length === 0 && <li className="empty">"{q}"에 해당하는 계산기가 없습니다.</li>}
@@ -26,29 +30,42 @@ export function SearchBox() {
   );
 }
 
+function Card({ slug }: { slug: string }) {
+  const c = calculators.find((x) => x.slug === slug);
+  if (!c) return null;
+  const cat = categories.find((x) => x.id === c.category)!;
+  return (
+    <li className={toneOf(c.category)}>
+      <Link to={`/calculators/${slug}`} className="top-card">
+        <span className="ico"><CategoryIcon name={cat.icon} size={26} /></span>
+        <span className="body"><em>{cat.name}</em><strong>{shortName(c.name)}</strong><small>{c.description}</small></span>
+        <span className="pill" aria-hidden>계산하기</span>
+      </Link>
+    </li>
+  );
+}
+
 export default function Home() {
+  const history = useHistory();
+  // 이 기기에서 최근 계산한 계산기 (같은 계산기는 한 번만)
+  const recent = [...history].sort((a, b) => b.at - a.at).map((h) => h.slug)
+    .filter((s, i, all) => all.indexOf(s) === i && calculators.some((c) => c.slug === s)).slice(0, RECENT_MAX);
   return (
     <>
       <div className="intro">
         <h1>사장님의 성공을 함께합니다</h1>
-        <p>계산부터 매장 경영까지, 원가·인건비·손익을 쉽고 빠르게 확인하세요.</p>
+        <Link to="/calculators" state={{ focus: 'search' }} className="search-link">
+          <Search aria-hidden /><span>원가, 월급, 배달… 계산기 찾기</span>
+        </Link>
       </div>
+      {recent.length > 0 && (
+        <>
+          <h2>최근 쓴 계산기</h2>
+          <ul className="top-grid recent">{recent.map((s) => <Card key={s} slug={s} />)}</ul>
+        </>
+      )}
       <h2>자주 찾는 계산기</h2>
-      <ul className="top-grid">
-        {popularSlugs.map((s) => {
-          const c = calculators.find((x) => x.slug === s)!;
-          const cat = categories.find((x) => x.id === c.category)!;
-          return (
-            <li key={s} className={toneOf(c.category)}>
-              <Link to={`/calculators/${s}`} className="top-card">
-                <span className="ico"><CategoryIcon name={cat.icon} size={26} /></span>
-                <span className="body"><em>{cat.name}</em><strong>{short[s] ?? c.name}</strong><small>{c.description}</small></span>
-                <span className="pill" aria-hidden>계산하기</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <ul className="top-grid">{popularSlugs.map((s) => <Card key={s} slug={s} />)}</ul>
       <h2>전체 카테고리</h2>
       <div className="categories">
         {categories.map((c) => (
@@ -58,7 +75,6 @@ export default function Home() {
           </Link>
         ))}
       </div>
-      <HomeCatalog />
       <Faq />
     </>
   );
