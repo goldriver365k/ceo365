@@ -1,4 +1,4 @@
-import { ArrowRight, Lock, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Faq from '../components/Faq';
@@ -32,13 +32,7 @@ export default function Home() {
       <div className="intro">
         <h1>사장님의 성공을 함께합니다</h1>
         <p>계산부터 매장 경영까지, 원가·인건비·손익을 쉽고 빠르게 확인하세요.</p>
-        <SearchBox />
-        <p className="privacy"><Lock size={15} aria-hidden />입력한 값은 이 기기에만 저장되며 외부로 전송하지 않습니다.</p>
       </div>
-      <Link to="/calculators/monthly-profit" className="hero">
-        <strong>우리 가게, 얼마나 남을까?</strong>
-        <span>매장 손익 계산기 바로가기 <ArrowRight size={20} aria-hidden /></span>
-      </Link>
       <h2>자주 찾는 계산기</h2>
       <ul className="top-grid">
         {popularSlugs.map((s) => {

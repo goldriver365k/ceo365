@@ -43,7 +43,8 @@ for (const [width, height] of [[360, 740], [768, 1024], [1280, 800]]) {
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await context.newPage();
 page.on('dialog', (d) => d.accept());
-await page.goto(base);
+// 검색은 전체 계산기 화면에 있다 (홈의 검색창은 제거)
+await page.goto(`${base}/calculators`);
 for (const q of ['원가', '직원', '월급', '배달', '본전', '식재료', '마진', '임대료']) {
   await page.getByRole('searchbox').fill(q);
   check(await page.locator('.search .list a').count() > 0, `검색 결과 없음 ${q}`);
