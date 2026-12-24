@@ -108,6 +108,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: end; }
 fieldset { position: relative; } legend { float: left; width: 100%; font-weight: 900; margin-bottom: 12px; min-height: 32px; } legend + * { clear: both; }
 .remove { position: absolute; top: 10px; right: 10px; }
+.row-cost { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--c-bg, #eaf0fd); }
+.row-cost strong { font-size: 1.25rem; }
+.row-more summary { min-height: 40px; color: var(--muted); font-size: .9rem; cursor: pointer; }
+.input-unit input { min-width: 0; }
 .actions { display: flex; gap: 10px; margin-top: 8px; } .actions .btn { flex: 1; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 60px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--primary); background: var(--primary); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 800; cursor: pointer; text-decoration: none; }
 .btn:hover { background: var(--primary-strong); color: #fff; }

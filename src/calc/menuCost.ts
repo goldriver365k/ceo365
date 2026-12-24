@@ -23,6 +23,8 @@ export const units = {
   ea: { label: '개', use: '개', factor: 1 },
 } as const;
 export type Unit = keyof typeof units;
+/** 투입용량에 쓸 수 있는 단위: 구매 단위와 그 하위 단위 */
+export const useUnits: Record<Unit, Unit[]> = { g: ['g'], kg: ['g', 'kg'], ml: ['ml'], L: ['ml', 'L'], ea: ['ea'] };
 
 /** 부가세 포함 금액을 공급가액으로 (일반과세자) */
 export const net = (amount: number, tax: TaxType) => (tax === 'included' ? amount / 1.1 : amount);
