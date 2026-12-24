@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ingredientCost, menuCost } from '../src/calc/menuCost';
+import { ingredientCost, menuCost, units } from '../src/calc/menuCost';
 import { analyzePnl, noChange, simulate, type Pnl } from '../src/calc/pnl';
 import { search } from '../src/lib/search';
 
@@ -12,6 +12,12 @@ describe('메뉴 원가', () => {
     expect(m.foodRate).toBeCloseTo(25);
     expect(m.grossProfit).toBeCloseTo(7400);
     expect(m.targetPrice).toBeCloseTo(11000);
+  });
+  it('구매 단위 환산', () => {
+    expect(units.kg.factor).toBe(1000);
+    expect(units.L.use).toBe('ml');
+    expect(ingredientCost({ ...pork, tax: 'exempt', price: 12000, buyWeight: 1 * units.kg.factor, yieldPct: 100 })).toBeCloseTo(2160);
+    expect(ingredientCost({ ...pork, tax: 'exempt', price: 6000, buyWeight: 30, useWeight: 2, yieldPct: 100 })).toBeCloseTo(400);
   });
   it('0 중량·수율은 원가 0', () => {
     expect(ingredientCost({ ...pork, buyWeight: 0 })).toBe(0);

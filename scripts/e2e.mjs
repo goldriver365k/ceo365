@@ -89,6 +89,16 @@ await page.screenshot({ path: 'docs/screenshots/home-mobile.png' });
 await page.goto(`${base}/calculators/food-cost`);
 await page.getByRole('button', { name: '예시 입력' }).click();
 await page.screenshot({ path: 'docs/screenshots/food-cost.png', fullPage: true });
+// 메뉴 원가: 판매가 없이 계산, kg 단위 환산, 단위 착각 경고
+await page.goto(`${base}/calculators/food-cost`);
+await page.getByRole('textbox', { name: '구매가격' }).fill('12000');
+await page.getByLabel('구매량').fill('1');
+await page.getByLabel('사용량(손질 후)').fill('180');
+check((await page.locator('.result').innerText()).includes('사용량이 구매량보다 많습니다'), '단위 착각 경고');
+await page.getByLabel('구매 단위').selectOption('kg');
+check(await page.locator('.result-main').innerText() === '2,160원', 'kg 환산');
+await page.getByRole('textbox', { name: '판매가격' }).fill('10000');
+check((await page.locator('.result').innerText()).includes('23.76%'), '원가율');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

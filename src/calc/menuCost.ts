@@ -3,6 +3,16 @@ import { pct } from './common';
 export type TaxType = 'exempt' | 'included' | 'excluded';
 export interface Ingredient { name: string; price: number; buyWeight: number; useWeight: number; yieldPct: number; tax: TaxType }
 
+/** 구매 단위. use = 사용량을 입력하는 단위, factor = 구매 단위 1이 몇 use 단위인지 */
+export const units = {
+  g: { label: 'g', use: 'g', factor: 1 },
+  kg: { label: 'kg', use: 'g', factor: 1000 },
+  ml: { label: 'ml', use: 'ml', factor: 1 },
+  L: { label: 'L', use: 'ml', factor: 1000 },
+  ea: { label: '개', use: '개', factor: 1 },
+} as const;
+export type Unit = keyof typeof units;
+
 /** 모든 금액을 부가세 제외(공급가액) 기준으로 통일 */
 export const net = (amount: number, tax: TaxType) => (tax === 'included' ? amount / 1.1 : amount);
 
