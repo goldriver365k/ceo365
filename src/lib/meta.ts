@@ -1,0 +1,29 @@
+import { calculators, categories, supportPages } from '../data/catalog';
+import { isToss } from '../platform';
+
+const BRAND = '사장님365';
+
+export const pageMeta = (path: string): [title: string, description: string] => {
+  const [, a, b] = path.split('/');
+  const calc = a === 'calculators' && calculators.find((c) => c.slug === b);
+  if (calc) return [`${calc.name} | ${BRAND}`, calc.description];
+  const sup = a === 'support' && supportPages.find((s) => s.slug === b);
+  if (sup) return [`${sup.name} | ${BRAND}`, sup.description];
+  const cat = a === 'category' && categories.find((c) => c.id === b);
+  if (cat) return [`${cat.name} 계산기 | ${BRAND}`, `${BRAND}의 ${cat.name} 도구 모음입니다.`];
+  if (a === 'calculators') return [`전체 계산기 | ${BRAND}`, '소상공인·외식업 사장님을 위한 50가지 경영 계산기.'];
+  if (a === 'standards') return [`계산 기준·출처 | ${BRAND}`, '최저임금, 4대보험, 세금 등 계산에 적용한 기준과 공식 출처입니다.'];
+  return [`${BRAND} – 사장님의 성공을 함께합니다 | CEO365`, '메뉴 원가, 인건비, 손익분기점, 배달 마진까지. 계산부터 매장 경영까지 돕는 무료 계산기.'];
+};
+
+export const applyMeta = (path: string) => {
+  const [title, description] = pageMeta(path);
+  document.title = title;
+  if (isToss) return;
+  const url = (import.meta.env.VITE_SITE_URL || location.origin) + path;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+};

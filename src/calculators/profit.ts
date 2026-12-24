@@ -1,0 +1,65 @@
+import { breakEvenSales, ceil, pct } from '../calc/common';
+import { type Calculator } from '../calc/types';
+import { main, num, pc, r, rn, rp, w, won } from './fields';
+
+const days = () => num('days', '월 영업일수', '일', 26, { positive: true, max: 31, storeKey: 'businessDays' });
+const spend = (o = {}) => won('spend', '평균 객단가', 12000, { positive: true, storeKey: 'avgSpend', ...o });
+const fixed = () => won('fixed', '월 고정비(임대료·인건비 등)', 9000000);
+const variable = () => pc('variable', '변동비율(식재료·수수료 등)', 40, { help: '매출에 비례해 늘어나는 비용의 비율' });
+
+export const profitCalculators: Record<string, Calculator> = {
+  'break-even': {
+    fields: [fixed(), variable(), spend(), days()],
+    compute: (v) => {
+      const bep = breakEvenSales(v.n('fixed'), v.n('variable'));
+      const daily = bep / v.n('days');
+      const customers = ceil(daily / v.n('spend'));
+      return {
+        results: [main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 고객 수', customers, '명')],
+        insights: [`하루에 손님 ${customers}명, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'],
+      };
+    },
+    formula: ['손익분기 매출 = 고정비 ÷ (1 − 변동비율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
+  },
+  'target-sales': {
+    fields: [fixed(), variable(), won('profit', '월 목표 영업이익', 4000000), days(), spend({ optional: true })],
+    compute: (v) => {
+      const sales = breakEvenSales(v.n('fixed') + v.n('profit'), v.n('variable'));
+      const daily = sales / v.n('days');
+      const results = [main('목표 월매출', sales), r('목표 일매출', daily)];
+      if (v.n('spend') > 0) results.push(rn('하루 필요 고객 수', ceil(daily / v.n('spend')), '명'));
+      return { results, insights: ['목표 이익은 소득세를 내기 전 영업이익 기준입니다.'] };
+    },
+    formula: ['목표 매출 = (고정비 + 목표이익) ÷ (1 − 변동비율)'],
+  },
+  'required-customers': {
+    fields: [won('sales', '월 목표 매출', 25000000, { positive: true }), spend(), days(), num('hours', '하루 영업시간', '시간', 10, { optional: true, max: 24, storeKey: 'dailyHours' })],
+    compute: (v) => {
+      const daily = v.n('sales') / v.n('days'), c = ceil(daily / v.n('spend'));
+      const results = [main('하루 필요 고객 수', c, { format: 'number', unit: '명' }), r('하루 필요 매출', daily)];
+      if (v.n('hours') > 0) results.push(rn('시간당 필요 고객', c / v.n('hours'), '명'));
+      return { results, insights: [`한 달 동안 약 ${(c * v.n('days')).toLocaleString('ko-KR')}명의 고객이 필요합니다.`] };
+    },
+    formula: ['하루 필요 고객 = 월 목표매출 ÷ 영업일수 ÷ 객단가 (올림)'],
+  },
+  'average-spend': {
+    fields: [won('sales', '기간 매출', 25000000), num('customers', '기간 고객 수', '명', 2100, { positive: true }), num('receipts', '결제(영수증) 건수', '건', 1300, { optional: true })],
+    compute: (v) => {
+      const results = [main('1인 객단가', v.n('sales') / v.n('customers'))];
+      if (v.n('receipts') > 0) results.push(r('결제 1건당 단가', v.n('sales') / v.n('receipts')), rn('건당 평균 인원', v.n('customers') / v.n('receipts'), '명'));
+      return { results, insights: ['객단가를 500원 올리면 매출이 ' + w(v.n('customers') * 500) + ' 늘어납니다(고객 수가 같을 때).'] };
+    },
+    formula: ['객단가 = 매출 ÷ 고객 수'],
+  },
+  'sales-growth': {
+    fields: [won('prev', '이전 기간 매출', 23000000, { positive: true }), won('now', '이번 기간 매출', 25300000)],
+    compute: (v) => {
+      const diff = v.n('now') - v.n('prev'), rate = pct(diff, v.n('prev'));
+      return {
+        results: [main('매출 증감률', rate, { format: 'percent', signed: true }), r('증감액', diff, { signed: true }), rp('이전 대비 비율', pct(v.n('now'), v.n('prev')))],
+        insights: [diff < 0 ? '매출이 줄었습니다. 고객 수와 객단가 중 어느 쪽이 줄었는지 확인하세요.' : diff > 0 ? '매출이 늘었습니다. 비용도 함께 늘었는지 확인하세요.' : '매출 변동이 없습니다.'],
+      };
+    },
+    formula: ['증감률 = (이번 − 이전) ÷ 이전 × 100'],
+  },
+};

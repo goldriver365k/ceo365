@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { addCommas, formatValue } from '../calc/format';
+import { analyzePnl, costItems, simulate, type Pnl, type Scenario } from '../calc/pnl';
+import type { Output } from '../calc/types';
+import Basis from '../components/Basis';
+import FieldInput from '../components/Fields';
+import CalcTitle from '../components/PageTitle';
+import ResultPanel, { summarize } from '../components/ResultPanel';
+import type { CalcMeta } from '../data/catalog';
+import { useStoreInfo } from '../lib/storage';
+import { numberError, toNumber, useSaved } from './useCustomForm';
+
+const ids = ['sales', 'days', 'avgSpend', ...costItems.map((c) => c.id), 'deliveryShare'];
+const blank = Object.fromEntries(ids.map((i) => [i, ''])) as Record<string, string>;
+const example: Record<string, string> = { sales: '30,000,000', days: '26', avgSpend: '12,000', food: '10,500,000', labor: '8,000,000', rent: '3,000,000', utility: '1,200,000', card: '300,000', delivery: '1,500,000', ads: '300,000', royalty: '0', depreciation: '500,000', other: '600,000', deliveryShare: '25' };
+const simFields = [
+  ['salesUpPct', '매출(판매량) 증가율', '%'], ['priceUpPct', '판매가격 인상률', '%'], ['foodUpPct', '식재료비 인상률', '%'],
+  ['laborUpPct', '인건비 증가율', '%'], ['newRent', '변경 임대료', '원'], ['newDeliveryShare', '변경 배달 매출 비중', '%'],
+] as const;
+const presets: [string, Record<string, string>][] = [['매출 10% 증가', { salesUpPct: '10' }], ['판매가 5% 인상', { priceUpPct: '5' }], ['식재료비 5% 인상', { foodUpPct: '5' }], ['인건비 10% 증가', { laborUpPct: '10' }]];
+
+export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
+  const { saved, last, notice, setNotice, save } = useSaved(meta.slug);
+  const [raw, setRaw] = useState<Record<string, string>>(() => ({ ...blank, ...saved?.raw }));
+  const [sim, setSim] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const store = useStoreInfo();
+
+  const opts = (id: string) => (id === 'sales' ? { required: true, positive: true } : id === 'days' ? { required: true, positive: true, max: 31 } : id === 'deliveryShare' ? { max: 100 } : {});
+  const valid = ids.every((i) => !numberError(raw[i], opts(i)));
+  const pnl: Pnl = { sales: toNumber(raw.sales), days: toNumber(raw.days), avgSpend: toNumber(raw.avgSpend), costs: Object.fromEntries(costItems.map((c) => [c.id, toNumber(raw[c.id])])) as Pnl['costs'] };
+  const a = analyzePnl(pnl);
+
+  let output: Output | null = null;
+  if (valid) {
+    const insights: string[] = [];
+    if (a.bep === null) insights.push('⚠ 변동비가 매출 이상이라 손익분기점을 계산할 수 없습니다. 판매가격과 원가를 먼저 조정하세요.');
+    else if (a.profit < 0) insights.push('⚠ 현재 매출에서는 고정비 충당이 어렵습니다.');
+    if (a.customers !== null) insights.push(`하루 ${a.customers}명 이상 와야 본전입니다. 하루 필요 고객 수를 확인하세요.`);
+    if (pnl.costs.delivery > 0) insights.push('배달과 홀 판매 수익을 비교해 보세요.');
+    if (store.foodCostRate && pnl.costs.food / pnl.sales * 100 > Number(store.foodCostRate)) insights.push(`식재료 원가율이 내 매장 평균(${store.foodCostRate}%)보다 높습니다.`);
+    insights.push('영업이익은 소득세·대출 원금 상환 전 금액이며 세후 순이익이 아닙니다.');
+    output = {
+      results: [
+        { label: a.profit < 0 ? '예상 영업손실' : '예상 영업이익', value: a.profit, main: true, signed: true },
+        { label: '영업이익률', value: a.margin, format: 'percent', signed: true },
+        { label: '총운영비', value: a.total },
+        { label: '손익분기 월매출', value: a.bep ?? '계산 불가' },
+        { label: '손익분기 일매출', value: a.bepDaily ?? '계산 불가' },
+        { label: '하루 필요 고객 수', value: a.customers ?? '객단가 입력 필요', format: 'number', unit: '명' },
+      ],
+      insights,
+    };
+  }
+
+  const delivery = raw.deliveryShare ? toNumber(raw.deliveryShare) : null;
+  // 오류가 있는 조건은 적용하지 않는다
+  const cond = (k: string) => (numberError(sim[k] ?? '', k === 'newDeliveryShare' ? { max: 100 } : {}) ? '' : (sim[k] ?? ''));
+  const scenario: Scenario = {
+    salesUpPct: toNumber(cond('salesUpPct')), priceUpPct: toNumber(cond('priceUpPct')), foodUpPct: toNumber(cond('foodUpPct')), laborUpPct: toNumber(cond('laborUpPct')),
+    newRent: cond('newRent') ? toNumber(cond('newRent')) : null,
+    deliveryShare: delivery, newDeliveryShare: cond('newDeliveryShare') ? toNumber(cond('newDeliveryShare')) : null,
+  };
+  const after = simulate(pnl, scenario);
+  const b = analyzePnl(after);
+  const changed = simFields.some(([k]) => sim[k]);
+  const compare: [string, number, number][] = [['매출', pnl.sales, after.sales], ['총비용', a.total, b.total], ['영업이익', a.profit, b.profit]];
+
+  const field = (id: string, label: string, unit: string) => (
+    <FieldInput key={id} field={{ id, label, unit, example: '', optional: !opts(id).required }} value={raw[id] ?? ''} error={submitted || raw[id] ? numberError(raw[id] ?? '', opts(id)) : null} onChange={(v) => setRaw((p) => ({ ...p, [id]: v }))} />
+  );
+  const storeValues = { days: store.businessDays, avgSpend: store.avgSpend, rent: store.monthlyRent, labor: store.monthlyLabor, deliveryShare: store.deliveryShare };
+
+  return (
+    <>
+      <CalcTitle meta={meta} />
+      <div className="calc">
+        <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) save(raw, summarize(output)); else setNotice('입력값을 확인해 주세요.'); }}>
+          <div className="chips">
+            <button type="button" onClick={() => setRaw(example)}>예시 입력</button>
+            {last && <button type="button" onClick={() => setRaw({ ...blank, ...last.raw })}>이전 값 불러오기</button>}
+            {Object.values(storeValues).some(Boolean) && <button type="button" onClick={() => setRaw((p) => ({ ...p, ...Object.fromEntries(Object.entries(storeValues).filter(([, v]) => v).map(([k, v]) => [k, addCommas(v)])) }))}>내 매장 정보 불러오기</button>}
+          </div>
+          <p className="muted">모든 금액은 <b>월 기준, 부가세 제외</b>(또는 모두 포함)로 통일해 입력하세요.</p>
+          {field('sales', '월매출', '원')}
+          {field('days', '영업일수', '일')}
+          {field('avgSpend', '객단가', '원')}
+          {costItems.map((c) => field(c.id, `${c.label}${c.variable ? ' · 변동비' : ''}`, '원'))}
+          {field('deliveryShare', '배달 매출 비중(시뮬레이션용)', '%')}
+          <div className="actions">
+            <button className="btn" type="submit">계산하기</button>
+            <button type="button" className="btn ghost" onClick={() => { setRaw(blank); setSim({}); setSubmitted(false); setNotice(''); }}>초기화</button>
+          </div>
+          <p className="notice" role="status">{notice}</p>
+        </form>
+        <div className="result-col">
+          {output ? <ResultPanel title={meta.name} output={output} /> : <p className="card empty">월매출과 영업일수를 입력하면 결과가 표시됩니다.</p>}
+          {output && a.total > 0 && (
+            <section className="card">
+              <h2>비용 구성비</h2>
+              <ul className="bars">
+                {costItems.filter((c) => pnl.costs[c.id] > 0).sort((x, y) => pnl.costs[y.id] - pnl.costs[x.id]).map((c) => {
+                  const share = (pnl.costs[c.id] / a.total) * 100;
+                  return <li key={c.id}><div><span>{c.label}</span><span>{share.toFixed(1)}% · {formatValue(pnl.costs[c.id])}</span></div><i style={{ width: `${share}%` }} /></li>;
+                })}
+              </ul>
+            </section>
+          )}
+          {output && (
+            <section className="card">
+              <h2>매출 시뮬레이션</h2>
+              <div className="chips">
+                {presets.map(([label, p]) => <button type="button" key={label} onClick={() => setSim((s) => ({ ...s, ...p }))}>{label}</button>)}
+                <button type="button" onClick={() => setSim({})}>조건 초기화</button>
+              </div>
+              <div className="two">
+                {simFields.map(([k, label, unit]) => {
+                  const disabled = k === 'newDeliveryShare' && !delivery;
+                  return <FieldInput key={k} field={{ id: `sim-${k}`, label, unit, example: '', help: disabled ? '배달 매출 비중을 먼저 입력하세요.' : undefined }} value={sim[k] ?? ''} error={numberError(sim[k] ?? '', k === 'newDeliveryShare' ? { max: 100 } : {})} onChange={(v) => setSim((s) => ({ ...s, [k]: v }))} />;
+                })}
+              </div>
+              {changed && (
+                <table>
+                  <thead><tr><th>구분(원)</th><th>변경 전</th><th>변경 후</th><th>차이</th></tr></thead>
+                  <tbody>
+                    {compare.map(([label, x, y]) => (
+                      <tr key={label}><th>{label}</th><td>{formatValue(x, 'number')}</td><td>{formatValue(Math.round(y), 'number')}</td><td className={label === '총비용' ? '' : y > x ? 'gain' : y < x ? 'loss' : ''}>{y > x ? '+' : ''}{formatValue(Math.round(y - x), 'number')}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <p className="muted">판매가 인상 시 판매량은 그대로라고 가정합니다. 카드·배달 수수료와 로열티는 매출에 비례합니다.</p>
+            </section>
+          )}
+          <Basis formula={['영업이익 = 월매출 − 총운영비', '손익분기 매출 = 고정비 ÷ (1 − 변동비 ÷ 매출)', '하루 필요 고객 = 손익분기 일매출 ÷ 객단가 (올림)']} basis={['변동비: 식재료비, 카드·배달 수수료, 로열티. 나머지는 고정비로 봅니다.', '소득세·부가세 납부액, 대출 원금은 포함하지 않습니다. 감가상각비는 비용에 포함합니다.']} />
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,60 @@
+import type { Format } from './format';
+import type { SourceKey, YearStandard } from '../data/standards';
+
+export type Raw = Record<string, string>;
+export type StoreKey = 'monthlyRent' | 'monthlyLabor' | 'avgSpend' | 'businessDays' | 'dailyHours' | 'foodCostRate' | 'deliveryShare';
+
+export interface Field {
+  id: string;
+  label: string;
+  unit?: string;
+  type?: 'number' | 'select' | 'date' | 'text';
+  options?: { value: string; label: string }[];
+  /** 초기값(비워두면 빈칸) */
+  initial?: string;
+  example: string;
+  help?: string;
+  optional?: boolean;
+  /** 0보다 커야 함 */
+  positive?: boolean;
+  max?: number;
+  storeKey?: StoreKey;
+  showIf?: (raw: Raw) => boolean;
+}
+
+export interface Result {
+  label: string;
+  value: number | string;
+  format?: Format;
+  unit?: string;
+  main?: boolean;
+  /** 손익처럼 부호에 따라 녹색/적색 표시 */
+  signed?: boolean;
+}
+
+export interface Output {
+  results: Result[];
+  /** 결과의 의미 설명과 규칙 기반 분석 */
+  insights: string[];
+}
+
+export interface Ctx { std: YearStandard }
+
+export interface Calculator {
+  fields: Field[];
+  compute: (v: Values, ctx: Ctx) => Output;
+  formula: string[];
+  basis?: string[];
+  sources?: SourceKey[];
+  usesYear?: boolean;
+}
+
+export interface Values {
+  /** 숫자 입력값 (빈 선택 입력은 0) */
+  n: (id: string) => number;
+  s: (id: string) => string;
+  has: (id: string) => boolean;
+}
+
+/** 입력 조건상 계산할 수 없는 경우 */
+export class CalcError extends Error {}

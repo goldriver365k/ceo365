@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# 정적 파일이 있으면 그 파일을, 없으면 앱(SPA)을 보여준다
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

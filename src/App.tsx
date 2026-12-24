@@ -1,0 +1,26 @@
+import { Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import CalculatorPage from './pages/CalculatorPage';
+import Home from './pages/Home';
+import { Settings, Standards, Support } from './pages/Info';
+import { AllCalculators, CategoryPage, Favorites, HistoryPage } from './pages/Lists';
+import NotFound from './pages/NotFound';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="calculators" element={<AllCalculators />} />
+        <Route path="calculators/:slug" element={<CalculatorPage />} />
+        <Route path="category/:id" element={<CategoryPage />} />
+        <Route path="support/:slug" element={<Support />} />
+        <Route path="favorites" element={<Favorites />} />
+        <Route path="history" element={<HistoryPage />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="standards" element={<Standards />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
