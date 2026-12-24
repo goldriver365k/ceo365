@@ -16,7 +16,7 @@ const HISTORY_LIMIT = 100;
 const listeners = new Set<() => void>();
 const cache = new Map<string, unknown>();
 
-function read<T>(key: string, fallback: T): T {
+export function read<T>(key: string, fallback: T): T {
   if (cache.has(key)) return cache.get(key) as T;
   let value = fallback;
   try {
@@ -30,7 +30,7 @@ function read<T>(key: string, fallback: T): T {
   return value;
 }
 
-function write(key: string, value: unknown): boolean {
+export function write(key: string, value: unknown): boolean {
   cache.set(key, value);
   listeners.forEach((l) => l());
   try {
@@ -41,7 +41,7 @@ function write(key: string, value: unknown): boolean {
   }
 }
 
-const subscribe = (l: () => void) => {
+export const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => { listeners.delete(l); };
 };
@@ -83,6 +83,7 @@ export const clearAll = () => {
   clearHistory();
   write('favorites', []);
   write('stores', defaultBook);
+  ['menus', 'ingredients', 'preps'].forEach((k) => write(k, []));
 };
 
 export const useFavorites = () => useSyncExternalStore(subscribe, getFavorites);

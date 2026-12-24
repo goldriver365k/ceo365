@@ -1,38 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ingredientCost, menuCost, units } from '../src/calc/menuCost';
 import { analyzePnl, noChange, simulate, type Pnl } from '../src/calc/pnl';
 import { search } from '../src/lib/search';
-
-describe('메뉴 원가', () => {
-  const pork = { name: '돼지', price: 11000, buyWeight: 1000, useWeight: 180, yieldPct: 90, tax: 'included' as const };
-  it('부가세를 제외한 기준으로 통일한다', () => {
-    expect(ingredientCost(pork)).toBeCloseTo(2000);
-    const m = menuCost({ ingredients: [pork], sauce: 500, packaging: 100, directTax: 'excluded', salePrice: 11000, saleTax: 'included', targetRate: 25 });
-    expect(m.total).toBeCloseTo(2600);
-    expect(m.foodRate).toBeCloseTo(25);
-    expect(m.grossProfit).toBeCloseTo(7400);
-    expect(m.targetPrice).toBeCloseTo(11000);
-  });
-  it('구매 단위 환산', () => {
-    expect(units.kg.factor).toBe(1000);
-    expect(units.L.use).toBe('ml');
-    expect(ingredientCost({ ...pork, tax: 'exempt', price: 12000, buyWeight: 1 * units.kg.factor, yieldPct: 100 })).toBeCloseTo(2160);
-    expect(ingredientCost({ ...pork, tax: 'exempt', price: 6000, buyWeight: 30, useWeight: 2, yieldPct: 100 })).toBeCloseTo(400);
-  });
-  it('과세유형별 판매가·원가', () => {
-    const base = { ingredients: [{ ...pork, tax: 'included' as const }], sauce: 0, packaging: 0, directTax: 'included' as const, salePrice: 10000, saleTax: 'included' as const, targetRate: 32 };
-    const general = menuCost(base), simple = menuCost({ ...base, biz: 'simple' }), exempt = menuCost({ ...base, biz: 'exempt' });
-    expect(general.sale).toBeCloseTo(10000 / 1.1);
-    expect(simple.sale).toBeCloseTo(9850);
-    expect(exempt.sale).toBe(10000);
-    expect(exempt.food).toBeCloseTo(general.food * 1.1);
-    expect(simple.targetPrice).toBeCloseTo(exempt.targetPrice / 0.985);
-  });
-  it('0 중량·수율은 원가 0', () => {
-    expect(ingredientCost({ ...pork, buyWeight: 0 })).toBe(0);
-    expect(ingredientCost({ ...pork, yieldPct: 0 })).toBe(0);
-  });
-});
 
 describe('매장 손익', () => {
   const p: Pnl = { sales: 20_000_000, days: 25, avgSpend: 10_000, costs: { food: 7_000_000, labor: 6_000_000, rent: 2_000_000, utility: 500_000, card: 200_000, delivery: 800_000, ads: 0, royalty: 0, depreciation: 500_000, other: 0 } };

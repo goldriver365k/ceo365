@@ -22,11 +22,16 @@ export default function ResultPanel({ title, output }: { title: string; output: 
       <h2 className="step" tabIndex={-1}><b>2</b>계산 결과</h2>
       <p className="result-label">{main.label}</p>
       <p className={`result-main ${tone(main)}`}>{text(main)}</p>
-      <dl>
-        {rest.filter((x) => !x.detail).map((x, i) => (
-          <div key={x.label + i}><dt>{x.label}</dt><dd className={tone(x)}>{text(x)}</dd></div>
-        ))}
-      </dl>
+      {[...new Set(rest.filter((x) => !x.detail).map((x) => x.section ?? ''))].map((section) => (
+        <div key={section}>
+          {section && <h3>{section}</h3>}
+          <dl>
+            {rest.filter((x) => !x.detail && (x.section ?? '') === section).map((x, i) => (
+              <div key={x.label + i} className={x.strong ? 'strong' : undefined}><dt>{x.label}</dt><dd className={tone(x)}>{text(x)}</dd></div>
+            ))}
+          </dl>
+        </div>
+      ))}
       {[...new Set(rest.filter((x) => x.detail).map((x) => x.detail!))].map((d) => (
         <details key={d} className="result-detail">
           <summary>{d}</summary>

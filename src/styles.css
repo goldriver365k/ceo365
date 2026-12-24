@@ -212,3 +212,32 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 @media (min-width: 900px) {
   .result-col.stick { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
 }
+
+/* 판매메뉴 원가계산기 */
+.result h3 { margin: 18px 0 2px; font-size: 1rem; color: var(--primary); }
+.result dl div.strong dd { font-size: 1.4rem; font-weight: 900; }
+.result-main.warn, dd.warn { color: #a14a00; }
+.subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 800; text-decoration: none; }
+.calc-form .card { padding: 14px; margin-bottom: 10px; }
+.calc-form .field { margin-bottom: 10px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 6px; font-weight: 700; }
+.check input { width: 22px; min-height: 22px; height: 22px; flex: none; }
+.more-fields summary { min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--primary); cursor: pointer; }
+.line-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.line-summary span { white-space: nowrap; color: var(--muted); }
+.line-summary strong:last-child { white-space: nowrap; text-align: right; }
+.line { margin-bottom: 8px; }
+.line-tools { display: flex; gap: 8px; margin-top: 6px; }
+.line-tools .btn, .mini.btn { min-height: 44px; font-size: .95rem; padding: 0 12px; }
+.line-tools .btn { flex: 1; }
+.line h3 { margin: 0 0 8px; font-size: 1rem; }
+.linked { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-size: .9rem; }
+.costbar { position: sticky; bottom: calc(68px + var(--safe-bottom) + 6px); z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; padding: 10px 16px; border-radius: 14px; background: var(--navy); color: #fff; box-shadow: var(--shadow); }
+.costbar strong { font-size: 1.25rem; }
+.costbar span.good strong { color: #6ee7b0; } .costbar span.warn strong { color: #ffc266; } .costbar span.bad strong { color: #ff9d94; }
+@media (min-width: 900px) { .costbar { bottom: 8px; } .toss .costbar { bottom: 74px; } }
+.menu-card { margin-bottom: 10px; }
+.menu-card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; text-align: center; }
+.menu-card dt { font-size: .8rem; color: var(--muted); } .menu-card dd { margin: 0; font-weight: 900; }
+.result dd { white-space: nowrap; }

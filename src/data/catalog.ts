@@ -19,7 +19,7 @@ const c = (category: string, slug: string, name: string, keywords: string, descr
   ({ category, slug, name, keywords, description });
 
 export const calculators: CalcMeta[] = [
-  c('cost', 'food-cost', '메뉴 원가 계산기', '원가 메뉴 식재료 레시피 마진 판매가', '재료별 구매가격과 수율을 넣어 1인분 원가, 원가율, 목표 판매가격을 계산합니다.'),
+  c('cost', 'food-cost', '메뉴 원가 계산기', '원가 메뉴 식재료 레시피 마진 판매가', '식재료 구매가격과 수율로 판매메뉴의 원가율, 공헌이익, 권장 판매가격을 계산합니다.'),
   c('cost', 'yield', '식재료 수율 계산기', '수율 손질 식재료 원가 실중량', '손질 전후 중량으로 수율과 실사용 1kg당 원가를 계산합니다.'),
   c('cost', 'food-cost-ratio', '식재료 원가율 계산기', '원가율 식재료 원가 비율 재고', '재고와 매입액으로 사용한 식재료비와 원가율을 계산합니다.'),
   c('cost', 'selling-price', '적정 판매가격 계산기', '판매가 가격 원가율 마진 적정가', '1인분 원가와 목표 원가율로 적정 판매가격을 계산합니다.'),

@@ -90,26 +90,90 @@ await page.screenshot({ path: 'docs/screenshots/home-mobile.png' });
 await page.goto(`${base}/calculators/food-cost`);
 await page.getByRole('button', { name: '예시 입력' }).click();
 await page.screenshot({ path: 'docs/screenshots/food-cost.png', fullPage: true });
-// 메뉴 원가: 판매가 없이 계산, kg 단위 환산, 단위 착각 경고
+// 판매메뉴 원가: 작업지시서 검증 데이터
+page.removeAllListeners('dialog');
+page.on('dialog', (d) => d.accept());
 await page.goto(`${base}/calculators/food-cost`);
-await page.getByRole('textbox', { name: '구매금액' }).first().fill('12000');
-await page.getByLabel('구매 단위').first().selectOption('g');
-await page.getByLabel('구매량').first().fill('1');
-await page.getByLabel('투입용량').first().fill('180');
-check((await page.locator('.result').innerText()).includes('투입용량이 구매량보다 많습니다'), '단위 착각 경고');
-await page.getByLabel('구매 단위').first().selectOption('kg');
-check((await page.getByLabel('투입 단위').first().locator('option').allInnerTexts()).join() === 'g,kg', '투입 단위는 g·kg');
-check(await page.locator('.result-main').innerText() === '2,160원', 'kg 환산');
-await page.getByRole('textbox', { name: '예상 판매가' }).fill('10000');
-check((await page.locator('.result').innerText()).includes('23.8%'), '원가율');
-await page.getByLabel('사업자 과세유형').selectOption('exempt');
-check((await page.locator('.result').innerText()).includes('21.6%'), '면세 원가율');
-await page.goto(`${base}/calculators/selling-price`);
-await page.getByLabel('1인분 원가').fill('3200');
-await page.getByLabel('목표 원가율').fill('32');
-check(await page.locator('.result-main').innerText() === '11,000원', '일반 권장가');
-await page.getByLabel('사업자 과세유형').selectOption('simple');
-check(await page.locator('.result-main').innerText() === '10,200원', '간이 권장가');
+check(await page.getByRole('group', { name: /식재료/ }).count() === 1, '처음 식재료 입력창 1개');
+check(await page.getByLabel('사업자 과세유형').count() === 0 && await page.getByLabel('판매가의 부가세').count() === 0, '삭제한 선택 항목');
+await page.getByRole('button', { name: '예시 입력' }).click();
+const resultText = await page.locator('.result').innerText();
+for (const v of ['36.8%', '9,091원', '909원', '3,344원', '32.0%', '+4.8%p', '2,909원', '435원', '5,747원', '11,500원', '3%p 넘게 초과']) check(resultText.includes(v), `검증값 ${v}`);
+check((await page.locator('.line-summary').first().innerText()).replace(/\s+/g, ' ') === '돼지고기 180g 90% 2,400원', '식재료 요약');
+check((await page.locator('.costbar').innerText()).includes('3,344원'), '하단 고정 원가');
+// 요약을 눌러 수정하면 실시간 반영, 음수 방지
+await page.getByRole('button', { name: '돼지고기 수정' }).click();
+await page.getByLabel('투입량', { exact: true }).fill('90');
+check((await page.locator('.costbar').innerText()).includes('2,144원'), '실시간 계산');
+await page.getByLabel('투입량', { exact: true }).fill('-5');
+check(await page.locator('.result').count() === 0, '음수 입력 차단');
+await page.getByLabel('투입량', { exact: true }).fill('180');
+check(await page.getByLabel('투입량', { exact: true }).getAttribute('inputmode') === 'decimal', '숫자 키패드');
+await page.getByRole('button', { name: '복제' }).click();
+check((await page.locator('.costbar').innerText()).includes('5,744원'), '식재료 복제');
+await page.getByRole('button', { name: '삭제' }).first().click();
+check((await page.locator('.costbar').innerText()).includes('3,344원'), '식재료 삭제');
+// 단가표 등록 → 메뉴 저장 → 단가 변경 연동, 저장 이력 보존
+await page.getByRole('button', { name: '돼지고기 수정' }).click().catch(() => {});
+await page.getByText('상세 설정 (투입량 기준·조리 수율)').first().click();
+await page.getByRole('button', { name: '식재료 단가표에 등록' }).first().click();
+await page.getByRole('button', { name: '메뉴 저장' }).click();
+check((await page.locator('.calc-form .notice').innerText()).includes('메뉴를 저장'), '메뉴 저장');
+await page.getByRole('button', { name: '결과 저장' }).click();
+await page.goto(`${base}/ingredients`);
+await page.getByRole('article', { name: '돼지고기' }).getByRole('button', { name: '수정' }).click();
+await page.getByLabel('구매금액').fill('24000');
+await page.getByRole('button', { name: '식재료 저장' }).click();
+check(await page.getByText('가격 변경 이력 1건').count() === 1, '가격 이력');
+// 소스·육수
+await page.getByRole('button', { name: '+ 소스·육수 등록' }).click();
+await page.getByLabel('제조품 이름').fill('짬뽕 육수');
+await page.getByLabel('식재료 이름').fill('육수 재료');
+await page.getByLabel('구매량').fill('1');
+await page.getByLabel('구매금액').fill('24000');
+await page.getByLabel('투입량', { exact: true }).fill('1');
+await page.getByLabel('투입 단위').selectOption('kg');
+await page.getByLabel('제조 완료량').fill('20');
+await page.getByRole('button', { name: '제조품 저장' }).click();
+check((await page.getByRole('article', { name: '짬뽕 육수' }).innerText()).includes('24,000원'), '제조원가');
+await page.goto(`${base}/menus`);
+let card = page.getByRole('article', { name: '제육볶음' });
+check(!(await card.locator('dl').innerText()).includes('36.8%'), '단가 변경 연동');
+await card.getByText('저장 이력').click();
+check((await card.innerText()).includes('3,344원'), '당시 단가 보존');
+await card.getByRole('button', { name: '복제' }).click();
+check(await page.getByRole('article').count() === 2, '메뉴 복제');
+await page.getByLabel('메뉴 검색').fill('복사본');
+check(await page.getByRole('article').count() === 1, '메뉴 검색');
+await page.getByRole('article').getByRole('button', { name: '삭제' }).click();
+await page.getByLabel('메뉴 검색').fill('');
+check(await page.getByRole('article').count() === 1, '메뉴 삭제');
+await page.getByRole('button', { name: '불러오기' }).click();
+await page.getByLabel('등록한 식재료 불러오기').selectOption({ label: '[직접 제조] 짬뽕 육수' });
+await page.getByLabel('투입량', { exact: true }).fill('500');
+check((await page.locator('.row-cost').innerText()).includes('600원'), '육수 500ml 원가');
+// 기록은 당시 단가로, 이전 버전 기록은 원본 보존
+await page.goto(`${base}/history`);
+await page.locator('main .list a', { hasText: '메뉴 원가' }).first().click();
+await page.locator('.costbar').waitFor();
+check((await page.locator('.costbar').innerText()).includes('3,344원'), '기록 당시 단가');
+const legacy = JSON.stringify([{ id: 'old1', slug: 'food-cost', at: 1, summary: '이전 기록', raw: { biz: 'simple', sauce: '450', salePrice: '10,000', targetRate: '32' }, extra: [{ name: '돼지', price: '12,000', buyWeight: '1,000', useWeight: '180', yieldPct: '90', tax: 'exempt' }] }]);
+await page.evaluate((v) => localStorage.setItem('ceo365:history', v), legacy);
+await page.goto(`${base}/history`);
+await page.locator('main .list a').first().click();
+await page.locator('.costbar').waitFor();
+check(await page.getByText('원본 기록은 그대로 보존').count() === 1 && (await page.locator('.costbar').innerText()).includes('2,850원'), '이전 기록 불러오기');
+check(await page.evaluate(() => localStorage.getItem('ceo365:history')) === legacy, '이전 기록 원본 보존');
+// 화면 넘침 없음
+for (const width of [360, 1280]) {
+  await page.setViewportSize({ width, height: 800 });
+  for (const path of ['calculators/food-cost', 'menus', 'ingredients']) {
+    await page.goto(`${base}/${path}`);
+    if (path.startsWith('calc')) await page.getByRole('button', { name: '예시 입력' }).click();
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `넘침 ${width} ${path}`);
+  }
+}
+await page.setViewportSize({ width: 390, height: 844 });
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

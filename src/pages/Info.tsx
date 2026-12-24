@@ -46,7 +46,7 @@ export function Settings() {
       </form>
       <div className="card">
         <Link className="btn ghost wide" to="/standards">계산 기준·출처 보기</Link>
-        <button className="btn ghost wide" onClick={() => { if (confirm('매장 정보, 즐겨찾기, 계산기록을 모두 삭제할까요?')) { clearAll(); location.reload(); } }}>내 데이터 모두 삭제</button>
+        <button className="btn ghost wide" onClick={() => { if (confirm('매장 정보, 즐겨찾기, 계산기록, 저장한 메뉴·식재료 단가·소스를 모두 삭제할까요?')) { clearAll(); location.reload(); } }}>내 데이터 모두 삭제</button>
       </div>
     </>
   );

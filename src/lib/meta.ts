@@ -11,6 +11,8 @@ export const pageMeta = (path: string): [title: string, description: string] => 
   if (sup) return [`${sup.name} | ${BRAND}`, sup.description];
   const cat = a === 'category' && categories.find((c) => c.id === b);
   if (cat) return [`${cat.name} 계산기 | ${BRAND}`, `${BRAND}의 ${cat.name} 도구 모음입니다.`];
+  if (a === 'menus') return [`저장한 메뉴 | ${BRAND}`, '저장한 판매메뉴의 원가율과 공헌이익을 비교합니다.'];
+  if (a === 'ingredients') return [`식재료 단가·소스 관리 | ${BRAND}`, '식재료 단가와 직접 만든 소스·육수의 원가를 관리합니다.'];
   if (a === 'calculators') return [`전체 계산기 | ${BRAND}`, '소상공인·외식업 사장님을 위한 50가지 경영 계산기.'];
   if (a === 'standards') return [`계산 기준·출처 | ${BRAND}`, '최저임금, 4대보험, 세금 등 계산에 적용한 기준과 공식 출처입니다.'];
   return [`${BRAND} – 사장님의 성공을 함께합니다 | CEO365`, '메뉴 원가, 인건비, 손익분기점, 배달 마진까지. 계산부터 매장 경영까지 돕는 무료 계산기.'];
