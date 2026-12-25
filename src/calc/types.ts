@@ -8,7 +8,9 @@ export interface Field {
   id: string;
   label: string;
   unit?: string;
-  type?: 'number' | 'select' | 'date' | 'text';
+  type?: 'number' | 'select' | 'date' | 'text' | 'items';
+  /** 이 칸 앞에 표시할 묶음 제목 */
+  group?: string;
   options?: { value: string; label: string }[];
   /** 초기값(비워두면 빈칸) */
   initial?: string;
@@ -54,6 +56,8 @@ export interface Calculator {
   basis?: string[];
   sources?: SourceKey[];
   usesYear?: boolean;
+  /** 저장해 둔 이전 입력값을 새 입력 형식으로 바꾼다 (원본 기록은 그대로) */
+  migrate?: (raw: Raw) => Raw;
 }
 
 export interface Values {

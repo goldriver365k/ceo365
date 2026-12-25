@@ -1,4 +1,5 @@
 import { addCommas, parseNumber } from './format';
+import { itemError, parseItems } from './items';
 import { CalcError, type Calculator, type Ctx, type Field, type Output, type Raw, type Values } from './types';
 
 export const visibleFields = (calc: Calculator, raw: Raw) => calc.fields.filter((f) => !f.showIf || f.showIf(raw));
@@ -10,6 +11,7 @@ export const exampleRaw = (calc: Calculator): Raw => Object.fromEntries(calc.fie
 
 export const validateField = (f: Field, value: string | undefined): string | null => {
   if (f.type === 'select') return null;
+  if (f.type === 'items') return parseItems(value).map(itemError).find(Boolean) ?? null;
   if (!value?.trim()) return f.optional ? null : '값을 입력해 주세요.';
   if (f.type === 'text') return null;
   if (f.type === 'date') return Number.isNaN(Date.parse(value)) ? '날짜를 확인해 주세요.' : null;

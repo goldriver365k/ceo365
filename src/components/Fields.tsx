@@ -1,8 +1,31 @@
 import { addCommas } from '../calc/format';
+import { itemError, parseItems, type Item } from '../calc/items';
 import type { Field } from '../calc/types';
 
 export default function FieldInput({ field: f, value, error, onChange, disabled = false }: { field: Field; value: string; error?: string | null; onChange: (v: string) => void; disabled?: boolean }) {
   const id = `f-${f.id}`;
+  if (f.type === 'items') {
+    const items = parseItems(value);
+    const update = (next: Item[]) => onChange(next.length ? JSON.stringify(next) : '');
+    const patch = (i: number, p: Partial<Item>) => update(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
+    return (
+      <div className="field" role="group" aria-label={f.label}>
+        {items.map((item, i) => (
+          <div className="item-row" key={i}>
+            <input aria-label={`추가 항목 ${i + 1} 이름`} placeholder="항목 이름" value={item.name} onChange={(e) => patch(i, { name: e.target.value })} />
+            <div className="input-unit">
+              <input aria-label={`추가 항목 ${i + 1} 금액`} inputMode="decimal" autoComplete="off" placeholder="0" aria-invalid={!!itemError(item)} value={item.amount} onChange={(e) => patch(i, { amount: addCommas(e.target.value) })} />
+              <span>원</span>
+            </div>
+            <button type="button" className="icon-btn" aria-label={`추가 항목 ${i + 1} 삭제`} onClick={() => update(items.filter((_, j) => j !== i))}>✕</button>
+          </div>
+        ))}
+        <button type="button" className="btn ghost wide" onClick={() => update([...items, { name: '', amount: '' }])}>+ {f.label}</button>
+        {f.help && <small>{f.help}</small>}
+        {error && <small className="error" role="alert">{error}</small>}
+      </div>
+    );
+  }
   const common = { id, value, disabled, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-e` : undefined };
   return (
     <div className="field">

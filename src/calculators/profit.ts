@@ -1,6 +1,7 @@
 import { breakEvenSales, ceil, pct } from '../calc/common';
 import { type Calculator } from '../calc/types';
-import { main, num, pc, r, rn, rp, w, won } from './fields';
+import { sumItems } from '../calc/items';
+import { main, num, pc, r, rn, rp, select, w, won } from './fields';
 
 const days = () => num('days', '월 영업일수', '일', 26, { positive: true, max: 31, storeKey: 'businessDays' });
 const spend = (o = {}) => won('spend', '평균 객단가', 12000, { positive: true, storeKey: 'avgSpend', ...o });
@@ -10,23 +11,43 @@ const variable = () => pc('variable', '변동비율(식재료·수수료 등)', 
 export const profitCalculators: Record<string, Calculator> = {
   'break-even': {
     fields: [
-      won('labor', '예상 월 인건비', 6000000, { optional: true, storeKey: 'monthlyLabor', help: '직원 급여·주휴수당·4대보험·퇴직금 적립 포함. 사장님 몫의 급여도 챙기려면 더해 주세요.' }),
-      won('fixed', '인건비 외 월 고정비(임대료·관리비 등)', 3000000),
-      variable(), spend(), days(),
+      select('rentType', '임대료 방식', [{ value: 'fixed', label: '정액제(월 고정 금액)' }, { value: 'rate', label: '수수료(매출 비율)' }], { group: '1. 임대료' }),
+      won('rent', '월 임대료', 2000000, { optional: true, storeKey: 'monthlyRent', showIf: (raw) => raw.rentType !== 'rate' }),
+      pc('rentRate', '임대 수수료율', 10, { optional: true, showIf: (raw) => raw.rentType === 'rate', help: '매출에 비례하므로 변동비로 계산합니다.' }),
+      won('mgmt', '관리비', 200000, { optional: true }),
+      won('electric', '전기요금', 400000, { optional: true, group: '2. 유틸리티(월)' }),
+      won('water', '수도요금', 100000, { optional: true }),
+      won('gas', '가스요금', 200000, { optional: true }),
+      won('waste', '음식물쓰레기 처리비용', 50000, { optional: true }),
+      won('internet', '인터넷요금', 50000, { optional: true }),
+      { id: 'extras', label: '항목 추가', type: 'items', optional: true, example: JSON.stringify([{ name: '보험료', amount: '100,000' }]), help: '보험료, 렌탈료, 대출이자 등 다른 고정비를 더할 수 있습니다.' },
+      won('labor', '예상 월 인건비', 5900000, { optional: true, group: '3. 인건비', storeKey: 'monthlyLabor', help: '직원 급여·주휴수당·4대보험·퇴직금 적립 포함. 사장님 몫의 급여도 챙기려면 더해 주세요.' }),
+      { ...variable(), label: '변동비율(식재료·카드수수료 등)', group: '4. 매출·영업' }, spend(), days(),
     ],
+    // 이전 기록의 '월 고정비' 한 칸은 추가 항목으로 옮긴다
+    migrate: ({ fixed, ...raw }) => (fixed && !raw.extras ? { ...raw, rent: '', mgmt: '', electric: '', water: '', gas: '', waste: '', internet: '', labor: raw.labor ?? '', extras: JSON.stringify([{ name: '이전 기록의 고정비', amount: fixed }]) } : raw),
     compute: (v) => {
-      const labor = v.n('labor'), total = v.n('fixed') + labor;
-      const bep = breakEvenSales(total, v.n('variable'));
+      const byRate = v.s('rentType') === 'rate';
+      const rent = byRate ? 0 : v.n('rent'), rentRate = byRate ? v.n('rentRate') : 0;
+      const rentCost = rent + v.n('mgmt');
+      const utility = ['electric', 'water', 'gas', 'waste', 'internet'].reduce((s, k) => s + v.n(k), 0);
+      const extra = sumItems(v.s('extras')), labor = v.n('labor');
+      const total = rentCost + utility + extra + labor;
+      const bep = breakEvenSales(total, v.n('variable') + rentRate);
       const daily = bep / v.n('days');
       const customers = ceil(daily / v.n('spend'));
       const insights = [`하루에 손님 ${customers}명, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'];
       if (!v.has('labor')) insights.unshift('⚠ 인건비를 입력하지 않았습니다. 직원이 있다면 넣어야 본전 매출이 정확합니다.');
       return {
-        results: [main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 고객 수', customers, '명'), r('월 고정비 합계', total), r('그중 인건비', labor)],
+        results: [
+          main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 고객 수', customers, '명'),
+          r('월 고정비 합계', total), r(byRate ? '관리비' : '임대료·관리비', rentCost), r('유틸리티', utility), r('추가 항목', extra), r('인건비', labor),
+          ...(byRate ? [r('손익분기 매출의 임대 수수료', (bep * rentRate) / 100)] : []),
+        ],
         insights,
       };
     },
-    formula: ['손익분기 매출 = (인건비 + 그 밖의 고정비) ÷ (1 − 변동비율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
+    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
   },
   'target-sales': {
     fields: [fixed(), variable(), won('profit', '월 목표 영업이익', 4000000), days(), spend({ optional: true })],

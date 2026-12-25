@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { exampleRaw, initialRaw, runCalculator, validateField, visibleFields } from '../calc/run';
 import type { Raw, StoreKey } from '../calc/types';
@@ -44,7 +44,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
   const calc = definitions[meta.slug];
   const recordId = (useLocation().state as { record?: string } | null)?.record;
   const saved = getHistory().find((h) => h.id === recordId);
-  const [raw, setRaw] = useState<Raw>(() => ({ ...initialRaw(calc), ...saved?.raw }));
+  const [raw, setRaw] = useState<Raw>(() => ({ ...initialRaw(calc), ...(saved && (calc.migrate?.(saved.raw) ?? saved.raw)) }));
   const [year, setYear] = useState(() => Number(saved?.raw._year) || defaultYear());
   const [submitted, setSubmitted] = useState(false);
   const [notice, setNotice] = useState('');
@@ -78,7 +78,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => { setRaw(exampleRaw(calc)); setNotice(''); }}>예시 입력</button>
-            {last && <button type="button" onClick={() => { setRaw({ ...initialRaw(calc), ...last.raw }); if (last.raw._year) setYear(Number(last.raw._year)); }}>이전 값 불러오기</button>}
+            {last && <button type="button" onClick={() => { setRaw({ ...initialRaw(calc), ...(calc.migrate?.(last.raw) ?? last.raw) }); if (last.raw._year) setYear(Number(last.raw._year)); }}>이전 값 불러오기</button>}
             {storeFields.length > 0 && <button type="button" onClick={() => setRaw((p) => ({ ...p, ...Object.fromEntries(storeFields.map((f) => [f.id, addCommas(store[f.storeKey as StoreKey])])) }))}>내 매장 정보 불러오기</button>}
           </div>
           {calc.usesYear && (
@@ -91,7 +91,12 @@ function Declarative({ meta }: { meta: CalcMeta }) {
           {visibleFields(calc, raw).map((f) => {
             const value = raw[f.id] ?? '';
             const error = submitted || value ? validateField(f, value) : null;
-            return <FieldInput key={f.id} field={f} value={value} error={error} onChange={(v) => set(f.id, v)} />;
+            return (
+              <Fragment key={f.id}>
+                {f.group && <h3 className="group-title">{f.group}</h3>}
+                <FieldInput field={f} value={value} error={error} onChange={(v) => set(f.id, v)} />
+              </Fragment>
+            );
           })}
           <div className="actions">
             <button className="btn" type="submit">결과 저장</button>

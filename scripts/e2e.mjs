@@ -60,8 +60,13 @@ check(await page.getByText('손익분기점 계산기').count() === 1, '즐겨�
 await page.goto(`${base}/calculators/break-even`);
 await page.getByRole('button', { name: '결과 저장' }).click();
 check(await page.locator('.field .error').count() >= 3, '빈값 오류 표시');
-await page.getByLabel('월 고정비').fill('9000000');
-check(await page.getByLabel('월 고정비').inputValue() === '9,000,000', '천 단위 쉼표');
+await page.getByLabel('월 임대료').fill('2000000');
+check(await page.getByLabel('월 임대료').inputValue() === '2,000,000', '천 단위 쉼표');
+await page.getByRole('button', { name: '+ 항목 추가' }).click();
+await page.getByLabel('추가 항목 1 금액').fill('100000');
+check(await page.getByLabel('추가 항목 1 금액').inputValue() === '100,000', '항목 추가');
+await page.getByLabel('임대료 방식').selectOption('rate');
+check(await page.getByLabel('월 임대료').count() === 0 && await page.getByLabel('임대 수수료율').count() === 1, '임대료 방식 전환');
 await page.getByRole('button', { name: '예시 입력' }).click();
 await page.getByRole('button', { name: '결과 저장' }).click();
 await page.getByRole('button', { name: '결과 복사' }).click();
@@ -69,7 +74,7 @@ check((await page.evaluate(() => navigator.clipboard.readText())).includes('손�
 // 기록 불러오기·삭제
 await page.goto(`${base}/history`);
 await page.locator('main .list a').first().click();
-check(await page.getByLabel('월 고정비').inputValue() === '3,000,000' && await page.getByLabel('예상 월 인건비').inputValue() === '6,000,000', '기록 불러오기');
+check(await page.getByLabel('월 임대료').inputValue() === '2,000,000' && await page.getByLabel('추가 항목 1 이름').inputValue() === '보험료' && await page.getByLabel('예상 월 인건비').inputValue() === '5,900,000', '기록 불러오기');
 await page.goto(`${base}/history`);
 await page.getByRole('button', { name: /기록 삭제/ }).click();
 check(await page.locator('main .list li').count() === 0, '기록 삭제');

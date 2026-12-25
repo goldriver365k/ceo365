@@ -241,3 +241,9 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .menu-card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; text-align: center; }
 .menu-card dt { font-size: .8rem; color: var(--muted); } .menu-card dd { margin: 0; font-weight: 900; }
 .result dd { white-space: nowrap; }
+.group-title { margin: 22px 0 10px; font-size: 1.1rem; color: var(--primary); }
+.item-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.item-row input { padding-left: 10px; }
+.item-row .input-unit input { padding-right: 34px; }
+.item-row .input-unit span { right: 10px; }
+.item-row .icon-btn { min-width: 40px; }

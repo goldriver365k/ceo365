@@ -53,12 +53,25 @@ describe.each(Object.entries(definitions))('%s', (_slug, calc) => {
 
 describe('계산값 검증 (손으로 계산한 기대값)', () => {
   it('손익분기점', () => {
-    const raw = { fixed: '9,000,000', variable: '40', spend: '12,000', days: '25' };
+    const raw = { rent: '9,000,000', variable: '40', spend: '12,000', days: '25' };
     expect(val('break-even', raw, '손익분기 월매출')).toBeCloseTo(15_000_000);
     expect(val('break-even', raw, '하루 필요 고객 수')).toBe(50);
     expect(run('break-even', { ...raw, variable: '100' }).status).toBe('error');
-    // 인건비를 따로 넣어도 합계가 같으면 같은 결과
-    expect(val('break-even', { ...raw, fixed: '3,000,000', labor: '6,000,000' }, '손익분기 월매출')).toBeCloseTo(15_000_000);
+    // 이전 기록(월 고정비 한 칸)은 추가 항목으로 옮겨 같은 결과
+    const old = definitions['break-even'].migrate!({ fixed: '9,000,000', variable: '40', spend: '12,000', days: '25' });
+    expect(old.fixed).toBeUndefined();
+    expect(val('break-even', old, '손익분기 월매출')).toBeCloseTo(15_000_000);
+    expect(val('break-even', { ...raw, rent: '3,000,000', labor: '6,000,000' }, '손익분기 월매출')).toBeCloseTo(15_000_000);
+  });
+  it('손익분기점: 임대 수수료·유틸리티·추가 항목', () => {
+    const base = { rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '400,000', water: '100,000', gas: '200,000', waste: '50,000', internet: '50,000', extras: '[{"name":"보험","amount":"100,000"}]', labor: '5,900,000', variable: '40', spend: '12,000', days: '25' };
+    expect(val('break-even', base, '월 고정비 합계')).toBe(9_000_000);
+    expect(val('break-even', base, '손익분기 월매출')).toBeCloseTo(15_000_000);
+    const byRate = { ...base, rentType: 'rate', rentRate: '10' };
+    expect(val('break-even', byRate, '월 고정비 합계')).toBe(7_000_000);
+    expect(val('break-even', byRate, '손익분기 월매출')).toBeCloseTo(14_000_000);
+    expect(val('break-even', byRate, '손익분기 매출의 임대 수수료')).toBeCloseTo(1_400_000);
+    expect(run('break-even', { ...base, extras: '[{"name":"x","amount":"-1"}]' }).status).toBe('invalid');
   });
   it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
     expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);
