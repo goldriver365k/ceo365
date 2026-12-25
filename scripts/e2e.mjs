@@ -60,6 +60,7 @@ check(await page.getByText('손익분기점 계산기').count() === 1, '즐겨�
 await page.goto(`${base}/calculators/break-even`);
 await page.getByRole('button', { name: '결과 저장' }).click();
 check(await page.locator('.field .error').count() >= 3, '빈값 오류 표시');
+await page.waitForTimeout(500); // 첫 오류 칸으로 포커스가 옮겨간 뒤 입력
 await page.getByLabel('월 임대료').fill('2000000');
 check(await page.getByLabel('월 임대료').inputValue() === '2,000,000', '천 단위 쉼표');
 await page.getByRole('button', { name: '+ 항목 추가' }).click();
@@ -194,6 +195,17 @@ await page.getByRole('button', { name: '예시 입력' }).click();
 check(await page.getByLabel('점주 하루 근무시간').count() === 1 && await page.getByLabel('예상 월 인건비').count() === 0 && await page.getByRole('button', { name: '+ 항목 추가' }).count() === 1, '목표 매출 고정비 항목');
 await page.getByLabel('인건비 입력 방식').selectOption('direct');
 check(await page.locator('.result-main').innerText() === '21,666,667원', '목표 월매출');
+// 평균 객단가: 메뉴 금액 / 직접 입력
+await page.goto(`${base}/calculators/break-even`);
+await page.getByRole('button', { name: '예시 입력' }).click();
+check(await page.getByLabel('메뉴 1 금액').inputValue() === '10,000' && await page.getByLabel('평균 객단가', { exact: true }).count() === 0, '메뉴 방식');
+check((await page.locator('.result').innerText()).includes('12,000원'), '메뉴 객단가');
+await page.getByRole('button', { name: '+ 메뉴 추가' }).click();
+await page.getByLabel('메뉴 3 금액').fill('2000');
+await page.getByLabel('메뉴 3 판매수량').fill('100');
+check((await page.locator('.result').innerText()).includes('7,250원'), '메뉴 추가 반영');
+await page.getByLabel('평균 객단가 입력 방식').selectOption('direct');
+check(await page.getByLabel('평균 객단가', { exact: true }).count() === 1 && await page.getByLabel('메뉴 1 금액').count() === 0, '직접 입력 방식');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

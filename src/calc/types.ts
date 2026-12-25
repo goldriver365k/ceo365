@@ -11,6 +11,9 @@ export interface Field {
   type?: 'number' | 'select' | 'date' | 'text' | 'items';
   /** 이 칸 앞에 표시할 묶음 제목 */
   group?: string;
+  /** 'items' 칸: 줄 이름(화면 낭독용)과 수량 열 */
+  itemLabel?: string;
+  qtyLabel?: string;
   options?: { value: string; label: string }[];
   /** 초기값(비워두면 빈칸) */
   initial?: string;

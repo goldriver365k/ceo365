@@ -53,7 +53,7 @@ describe.each(Object.entries(definitions))('%s', (_slug, calc) => {
 
 describe('계산값 검증 (손으로 계산한 기대값)', () => {
   it('손익분기점', () => {
-    const raw = { laborMode: 'direct', rent: '9,000,000', variable: '40', spend: '12,000', days: '25' };
+    const raw = { laborMode: 'direct', spendMode: 'direct', rent: '9,000,000', variable: '40', spend: '12,000', days: '25' };
     expect(val('break-even', raw, '손익분기 월매출')).toBeCloseTo(15_000_000);
     expect(val('break-even', raw, '하루 필요 고객 수')).toBe(50);
     expect(run('break-even', { ...raw, variable: '100' }).status).toBe('error');
@@ -64,7 +64,7 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('break-even', { ...raw, rent: '3,000,000', labor: '6,000,000' }, '손익분기 월매출')).toBeCloseTo(15_000_000);
   });
   it('손익분기점: 임대 수수료·유틸리티·추가 항목', () => {
-    const base = { laborMode: 'direct', rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '400,000', water: '100,000', gas: '200,000', waste: '50,000', internet: '50,000', extras: '[{"name":"보험","amount":"100,000"}]', labor: '5,900,000', variable: '40', spend: '12,000', days: '25' };
+    const base = { laborMode: 'direct', spendMode: 'direct', rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '400,000', water: '100,000', gas: '200,000', waste: '50,000', internet: '50,000', extras: '[{"name":"보험","amount":"100,000"}]', labor: '5,900,000', variable: '40', spend: '12,000', days: '25' };
     expect(val('break-even', base, '월 고정비 합계')).toBe(9_000_000);
     expect(val('break-even', base, '손익분기 월매출')).toBeCloseTo(15_000_000);
     const byRate = { ...base, rentType: 'rate', rentRate: '10' };
@@ -74,7 +74,7 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(run('break-even', { ...base, extras: '[{"name":"x","amount":"-1"}]' }).status).toBe('invalid');
   });
   it('목표 매출: 손익분기점과 같은 고정비 항목', () => {
-    const base = { laborMode: 'direct', rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '800,000', labor: '6,000,000', variable: '40', profit: '3,000,000', days: '25', spend: '12,000' };
+    const base = { laborMode: 'direct', spendMode: 'direct', rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '800,000', labor: '6,000,000', variable: '40', profit: '3,000,000', days: '25', spend: '12,000' };
     expect(val('target-sales', base, '월 고정비 합계')).toBe(9_000_000);
     expect(val('target-sales', base, '목표 월매출')).toBeCloseTo(20_000_000);
     expect(val('target-sales', { ...base, rentType: 'rate', rentRate: '10' }, '목표 월매출')).toBeCloseTo(20_000_000);
@@ -82,7 +82,7 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('target-sales', old, '목표 월매출')).toBeCloseTo(20_000_000);
   });
   it('직원 정보로 인건비 계산', () => {
-    const raw = { rentType: 'fixed', laborMode: 'calc', openHours: '12', ownerHours: '10', ownerInclude: 'yes', ownerWage: '10,000', ftCount: '1', ftPay: '2,400,000', ptCount: '2', ptWage: '10,000', ptHours: '5', ptDays: '5', burden: 'no', variable: '40', spend: '12,000', days: '26' };
+    const raw = { rentType: 'fixed', laborMode: 'calc', spendMode: 'direct', openHours: '12', ownerHours: '10', ownerInclude: 'yes', ownerWage: '10,000', ftCount: '1', ftPay: '2,400,000', ptCount: '2', ptWage: '10,000', ptHours: '5', ptDays: '5', burden: 'no', variable: '40', spend: '12,000', days: '26' };
     expect(val('break-even', raw, '점주 인건비')).toBe(2_600_000);
     expect(val('break-even', raw, '아르바이트 급여(주휴 포함)')).toBe(2 * 131 * 10_000);
     expect(val('break-even', raw, '인건비')).toBe(2_600_000 + 2_400_000 + 2_620_000);
@@ -90,6 +90,15 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('break-even', { ...raw, burden: 'yes' }, '4대보험·퇴직금') as number).toBeGreaterThan((2_400_000 + 2_620_000) / 12);
     const short = { ...raw, burden: 'yes', ftCount: '0', ptHours: '2' };
     expect(val('break-even', short, '4대보험·퇴직금')).toBe(0);
+  });
+  it('평균 객단가를 메뉴 금액으로 계산', () => {
+    const menus = '[{"name":"a","amount":"10,000","qty":"60"},{"name":"b","amount":"9,000","qty":"40"}]';
+    const raw = { laborMode: 'direct', labor: '6,000,000', rent: '3,000,000', variable: '40', days: '25', spendMode: 'menu', menus, perPerson: '1.25' };
+    expect(val('break-even', raw, '평균 객단가')).toBeCloseTo(12_000);
+    expect(val('break-even', raw, '하루 필요 고객 수')).toBe(50);
+    expect(val('break-even', { ...raw, perPerson: '', menus: '[{"amount":"8,000"},{"amount":"12,000"}]' }, '평균 객단가')).toBe(10_000);
+    expect(run('break-even', { ...raw, menus: '' }).status).toBe('invalid');
+    expect(run('target-sales', { ...raw, profit: '0', menus: '' }).status).toBe('ok');
   });
   it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
     expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);
