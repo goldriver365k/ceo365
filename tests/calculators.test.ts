@@ -73,6 +73,14 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('break-even', byRate, '손익분기 매출의 임대 수수료')).toBeCloseTo(1_400_000);
     expect(run('break-even', { ...base, extras: '[{"name":"x","amount":"-1"}]' }).status).toBe('invalid');
   });
+  it('목표 매출: 손익분기점과 같은 고정비 항목', () => {
+    const base = { rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '800,000', labor: '6,000,000', variable: '40', profit: '3,000,000', days: '25', spend: '12,000' };
+    expect(val('target-sales', base, '월 고정비 합계')).toBe(9_000_000);
+    expect(val('target-sales', base, '목표 월매출')).toBeCloseTo(20_000_000);
+    expect(val('target-sales', { ...base, rentType: 'rate', rentRate: '10' }, '목표 월매출')).toBeCloseTo(20_000_000);
+    const old = definitions['target-sales'].migrate!({ fixed: '9,000,000', variable: '40', profit: '3,000,000', days: '25' });
+    expect(val('target-sales', old, '목표 월매출')).toBeCloseTo(20_000_000);
+  });
   it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
     expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);
     expect(val('wage', { hourly: '10320', hours: '8', days: '5' }, '예상 월급(세전)', 2026)).toBe(2_156_880);

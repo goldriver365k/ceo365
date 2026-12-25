@@ -188,6 +188,11 @@ check(await page.getByLabel('주 근무일수').count() === 0, '월 방식');
 await page.getByLabel('시급', { exact: true }).fill('10000');
 await page.getByLabel('월 근무일수').fill('22');
 check(await page.locator('.result-main').innerText() === '2,080,000원', '월 근무일 급여');
+// 목표 매출: 손익분기점과 같은 고정비 입력
+await page.goto(`${base}/calculators/target-sales`);
+await page.getByRole('button', { name: '예시 입력' }).click();
+check(await page.getByLabel('예상 월 인건비').count() === 1 && await page.getByRole('button', { name: '+ 항목 추가' }).count() === 1, '목표 매출 고정비 항목');
+check(await page.locator('.result-main').innerText() === '21,666,667원', '목표 월매출');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');
