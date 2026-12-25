@@ -74,7 +74,7 @@ check((await page.evaluate(() => navigator.clipboard.readText())).includes('손�
 // 기록 불러오기·삭제
 await page.goto(`${base}/history`);
 await page.locator('main .list a').first().click();
-check(await page.getByLabel('월 임대료').inputValue() === '2,000,000' && await page.getByLabel('추가 항목 1 이름').inputValue() === '보험료' && await page.getByLabel('예상 월 인건비').inputValue() === '5,900,000', '기록 불러오기');
+check(await page.getByLabel('월 임대료').inputValue() === '2,000,000' && await page.getByLabel('추가 항목 1 이름').inputValue() === '보험료' && await page.getByLabel('인건비 입력 방식').inputValue() === 'calc' && await page.getByLabel('정규직 1인 월급').inputValue() === '2,700,000', '기록 불러오기');
 await page.goto(`${base}/history`);
 await page.getByRole('button', { name: /기록 삭제/ }).click();
 check(await page.locator('main .list li').count() === 0, '기록 삭제');
@@ -191,7 +191,8 @@ check(await page.locator('.result-main').innerText() === '2,080,000원', '월 �
 // 목표 매출: 손익분기점과 같은 고정비 입력
 await page.goto(`${base}/calculators/target-sales`);
 await page.getByRole('button', { name: '예시 입력' }).click();
-check(await page.getByLabel('예상 월 인건비').count() === 1 && await page.getByRole('button', { name: '+ 항목 추가' }).count() === 1, '목표 매출 고정비 항목');
+check(await page.getByLabel('점주 하루 근무시간').count() === 1 && await page.getByLabel('예상 월 인건비').count() === 0 && await page.getByRole('button', { name: '+ 항목 추가' }).count() === 1, '목표 매출 고정비 항목');
+await page.getByLabel('인건비 입력 방식').selectOption('direct');
 check(await page.locator('.result-main').innerText() === '21,666,667원', '목표 월매출');
 // PWA
 await page.goto(base);

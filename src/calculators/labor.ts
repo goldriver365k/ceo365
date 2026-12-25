@@ -1,14 +1,13 @@
 import { floor10, insurance, pct } from '../calc/common';
+import { holidayHours, WEEKS } from '../calc/staff';
 import { CalcError, type Calculator, type Field, type Values, type Ctx } from '../calc/types';
 import { employerStabilityRates } from '../data/standards';
 import { f1, main, num, pc, r, rn, rp, select, w, won } from './fields';
 
-const WEEKS = 365 / 7 / 12;
 const hourly = () => won('hourly', '시급', 10700, { positive: true, help: '최저임금 이상인지 함께 확인해 드립니다.' });
 const minNote = (wage: number, { std }: Ctx) =>
   wage < std.minimumWage ? [`⚠ 입력한 시급이 ${std.year}년 최저임금 ${w(std.minimumWage)}보다 낮습니다.`] : [];
 const size = () => select('size', '사업장 규모(상시근로자)', [{ value: '5', label: '5인 이상' }, { value: '4', label: '5인 미만' }]);
-const holidayHours = (weekly: number) => (weekly >= 15 ? (Math.min(weekly, 40) / 40) * 8 : 0);
 
 const override = (id: string, label: string, example: string): Field =>
   pc(id, label, 0, { optional: true, example, help: '비워두면 선택한 연도의 기준을 적용합니다.' });

@@ -79,7 +79,11 @@ function Declarative({ meta }: { meta: CalcMeta }) {
           <div className="chips">
             <button type="button" onClick={() => { setRaw(exampleRaw(calc)); setNotice(''); }}>예시 입력</button>
             {last && <button type="button" onClick={() => { setRaw({ ...initialRaw(calc), ...(calc.migrate?.(last.raw) ?? last.raw) }); if (last.raw._year) setYear(Number(last.raw._year)); }}>이전 값 불러오기</button>}
-            {storeFields.length > 0 && <button type="button" onClick={() => setRaw((p) => ({ ...p, ...Object.fromEntries(storeFields.map((f) => [f.id, addCommas(store[f.storeKey as StoreKey])])) }))}>내 매장 정보 불러오기</button>}
+            {storeFields.length > 0 && <button type="button" onClick={() => setRaw((p) => {
+              const loaded = Object.fromEntries(storeFields.map((f) => [f.id, addCommas(store[f.storeKey as StoreKey])]));
+              // 저장한 월 인건비를 불러오면 직접 입력 방식으로 보여 준다
+              return { ...p, ...loaded, ...(loaded.labor && 'laborMode' in p ? { laborMode: 'direct' } : {}) };
+            })}>내 매장 정보 불러오기</button>}
           </div>
           {calc.usesYear && (
             <div className="field">

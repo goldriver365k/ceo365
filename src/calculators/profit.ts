@@ -1,4 +1,6 @@
 import { breakEvenSales, ceil, pct } from '../calc/common';
+import { staffCost } from '../calc/staff';
+import type { YearStandard } from '../data/standards';
 import { type Calculator, type Field, type Raw, type Values } from '../calc/types';
 import { sumItems } from '../calc/items';
 import { main, num, pc, r, rn, rp, select, w, won } from './fields';
@@ -7,6 +9,8 @@ const days = () => num('days', '월 영업일수', '일', 26, { positive: true, 
 const spend = (o = {}) => won('spend', '평균 객단가', 12000, { positive: true, storeKey: 'avgSpend', ...o });
 const variable = () => pc('variable', '변동비율(식재료·수수료 등)', 40, { help: '매출에 비례해 늘어나는 비용의 비율' });
 
+const byStaff = (raw: Raw) => raw.laborMode === 'calc';
+const direct = (raw: Raw) => raw.laborMode !== 'calc';
 const fixedFields = (): Field[] => [
   select('rentType', '임대료 방식', [{ value: 'fixed', label: '정액제(월 고정 금액)' }, { value: 'rate', label: '수수료(매출 비율)' }], { group: '1. 임대료' }),
   won('rent', '월 임대료', 2000000, { optional: true, storeKey: 'monthlyRent', showIf: (raw) => raw.rentType !== 'rate' }),
@@ -18,31 +22,66 @@ const fixedFields = (): Field[] => [
   won('waste', '음식물쓰레기 처리비용', 50000, { optional: true }),
   won('internet', '인터넷요금', 50000, { optional: true }),
   { id: 'extras', label: '항목 추가', type: 'items', optional: true, example: JSON.stringify([{ name: '보험료', amount: '100,000' }]), help: '보험료, 렌탈료, 대출이자 등 다른 고정비를 더할 수 있습니다.' },
-  won('labor', '예상 월 인건비', 5900000, { optional: true, group: '3. 인건비', storeKey: 'monthlyLabor', help: '직원 급여·주휴수당·4대보험·퇴직금 적립 포함. 사장님 몫의 급여도 챙기려면 더해 주세요.' }),
+  select('laborMode', '인건비 입력 방식', [{ value: 'calc', label: '직원 정보로 계산' }, { value: 'direct', label: '금액 직접 입력' }], { group: '3. 인건비' }),
+  won('labor', '예상 월 인건비', 5900000, { optional: true, storeKey: 'monthlyLabor', showIf: direct, help: '직원 급여·주휴수당·4대보험·퇴직금 적립 포함. 사장님 몫의 급여도 챙기려면 더해 주세요.' }),
+  num('openHours', '하루 영업시간', '시간', 12, { optional: true, max: 24, storeKey: 'dailyHours', showIf: byStaff }),
+  num('ownerHours', '점주 하루 근무시간', '시간', 10, { optional: true, max: 24, showIf: byStaff, help: '영업일마다 일하는 것으로 계산합니다.' }),
+  select('ownerInclude', '점주 인건비', [{ value: 'yes', label: '포함' }, { value: 'no', label: '포함하지 않음' }], { showIf: byStaff }),
+  won('ownerWage', '점주 시급 환산액', 0, { optional: true, example: '', showIf: (raw) => byStaff(raw) && raw.ownerInclude !== 'no', help: '비워두면 선택한 연도의 최저임금으로 계산합니다.' }),
+  num('ftCount', '정규직 인원', '명', 1, { optional: true, max: 100, showIf: byStaff }),
+  won('ftPay', '정규직 1인 월급(세전)', 2700000, { optional: true, showIf: byStaff }),
+  num('ptCount', '아르바이트 인원', '명', 2, { optional: true, max: 100, showIf: byStaff }),
+  won('ptWage', '아르바이트 시급', 0, { optional: true, example: '', showIf: byStaff, help: '비워두면 선택한 연도의 최저임금으로 계산합니다.' }),
+  num('ptHours', '아르바이트 1인 하루 근무시간', '시간', 5, { optional: true, max: 24, showIf: byStaff }),
+  num('ptDays', '아르바이트 1인 주 근무일수', '일', 5, { optional: true, max: 7, showIf: byStaff }),
+  select('burden', '4대보험·퇴직금', [{ value: 'yes', label: '포함' }, { value: 'no', label: '포함하지 않음' }], { showIf: byStaff }),
+  pc('accident', '산재보험료율(업종별)', 0.8, { optional: true, showIf: (raw) => byStaff(raw) && raw.burden !== 'no' }),
 ];
 // 이전 기록의 '월 고정비' 한 칸은 추가 항목으로 옮긴다
-const migrateFixed = ({ fixed, ...raw }: Raw): Raw => (fixed && !raw.extras ? { ...raw, rent: '', mgmt: '', electric: '', water: '', gas: '', waste: '', internet: '', labor: raw.labor ?? '', extras: JSON.stringify([{ name: '이전 기록의 고정비', amount: fixed }]) } : raw);
-const fixedCosts = (v: Values) => {
+const migrateFixed = ({ fixed, ...old }: Raw): Raw => {
+  // 방식 선택이 없던 기록은 직접 입력으로 읽는다
+  const raw: Raw = old.laborMode ? old : { ...old, laborMode: 'direct' };
+  return fixed && !raw.extras ? { ...raw, rent: '', mgmt: '', electric: '', water: '', gas: '', waste: '', internet: '', labor: raw.labor ?? '', extras: JSON.stringify([{ name: '이전 기록의 고정비', amount: fixed }]) } : raw;
+};
+const fixedCosts = (v: Values, std: YearStandard) => {
   const byRate = v.s('rentType') === 'rate';
   const rent = byRate ? 0 : v.n('rent'), rentRate = byRate ? v.n('rentRate') : 0;
   const rentCost = rent + v.n('mgmt');
   const utility = ['electric', 'water', 'gas', 'waste', 'internet'].reduce((s, k) => s + v.n(k), 0);
-  const extra = sumItems(v.s('extras')), labor = v.n('labor');
+  const extra = sumItems(v.s('extras'));
+  const staff = v.s('laborMode') === 'calc' ? staffCost({
+    days: v.n('days'), openHours: v.n('openHours'),
+    ownerHours: v.n('ownerHours'), ownerInclude: v.s('ownerInclude') !== 'no', ownerWage: v.n('ownerWage'),
+    ftCount: v.n('ftCount'), ftPay: v.n('ftPay'),
+    ptCount: v.n('ptCount'), ptWage: v.n('ptWage'), ptHours: v.n('ptHours'), ptDays: v.n('ptDays'),
+    burden: v.s('burden') !== 'no', accidentRate: v.n('accident'),
+  }, std) : null;
+  const labor = staff ? staff.total : v.n('labor');
   const total = rentCost + utility + extra + labor;
   const rows = [r('월 고정비 합계', total), r(byRate ? '관리비' : '임대료·관리비', rentCost), r('유틸리티', utility), r('추가 항목', extra), r('인건비', labor)];
-  const warnings = v.has('labor') ? [] : ['⚠ 인건비를 입력하지 않았습니다. 직원이 있다면 넣어야 매출 기준이 정확합니다.'];
+  const warnings: string[] = [];
+  if (staff) {
+    const section = '인건비 내역';
+    rows.push(r('점주 인건비', staff.owner, { section }), r('정규직 급여', staff.ft, { section }), r('아르바이트 급여(주휴 포함)', staff.pt, { section }), r('4대보험·퇴직금', staff.burden, { section }));
+    if (staff.headcount !== null) rows.push(rn('영업시간 중 평균 근무 인원', Math.round(staff.headcount * 10) / 10, '명', { section }));
+    if (labor === 0) warnings.push('⚠ 인건비가 0원입니다. 점주 근무시간이나 직원 정보를 입력해 주세요.');
+    if ((v.n('ftCount') > 0 && !v.n('ftPay')) || (v.n('ptCount') > 0 && !(v.n('ptHours') && v.n('ptDays')))) warnings.push('⚠ 직원의 월급 또는 근무시간·일수가 비어 있어 인건비에서 빠졌습니다.');
+    if (std.employment.note) warnings.push(std.employment.note);
+  } else if (!v.has('labor')) warnings.push('⚠ 인건비를 입력하지 않았습니다. 직원이 있다면 넣어야 매출 기준이 정확합니다.');
   return { byRate, rentRate, total, rows, warnings };
 };
 
 export const profitCalculators: Record<string, Calculator> = {
   'break-even': {
+    usesYear: true,
+    sources: ['minimumWage', 'pension', 'health', 'employment'],
     fields: [
       ...fixedFields(),
       { ...variable(), label: '변동비율(식재료·카드수수료 등)', group: '4. 매출·영업' }, spend(), days(),
     ],
     migrate: migrateFixed,
-    compute: (v) => {
-      const { byRate, rentRate, total, rows, warnings } = fixedCosts(v);
+    compute: (v, { std }) => {
+      const { byRate, rentRate, total, rows, warnings } = fixedCosts(v, std);
       const bep = breakEvenSales(total, v.n('variable') + rentRate);
       const daily = bep / v.n('days');
       const customers = ceil(daily / v.n('spend'));
@@ -54,16 +93,18 @@ export const profitCalculators: Record<string, Calculator> = {
         insights: [...warnings, `하루에 손님 ${customers}명, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'],
       };
     },
-    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
+    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(주휴 포함) + 사업주 4대보험·퇴직금(월급의 1/12)', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
   },
   'target-sales': {
+    usesYear: true,
+    sources: ['minimumWage', 'pension', 'health', 'employment'],
     fields: [
       ...fixedFields(),
       { ...variable(), label: '변동비율(식재료·카드수수료 등)', group: '4. 목표·영업' }, won('profit', '월 목표 영업이익', 4000000), days(), spend({ optional: true }),
     ],
     migrate: migrateFixed,
-    compute: (v) => {
-      const { byRate, rentRate, total, rows, warnings } = fixedCosts(v);
+    compute: (v, { std }) => {
+      const { byRate, rentRate, total, rows, warnings } = fixedCosts(v, std);
       const sales = breakEvenSales(total + v.n('profit'), v.n('variable') + rentRate);
       const daily = sales / v.n('days');
       const results = [main('목표 월매출', sales), r('목표 일매출', daily)];
@@ -72,7 +113,7 @@ export const profitCalculators: Record<string, Calculator> = {
       if (byRate) results.push(r('목표 매출의 임대 수수료', (sales * rentRate) / 100));
       return { results, insights: [...warnings, '목표 이익은 소득세를 내기 전 영업이익 기준입니다.'] };
     },
-    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '목표 매출 = (월 고정비 + 목표이익) ÷ (1 − 변동비율 − 임대 수수료율)'],
+    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(주휴 포함) + 사업주 4대보험·퇴직금(월급의 1/12)', '목표 매출 = (월 고정비 + 목표이익) ÷ (1 − 변동비율 − 임대 수수료율)'],
   },
   'required-customers': {
     fields: [won('sales', '월 목표 매출', 25000000, { positive: true }), spend(), days(), num('hours', '하루 영업시간', '시간', 10, { optional: true, max: 24, storeKey: 'dailyHours' })],
