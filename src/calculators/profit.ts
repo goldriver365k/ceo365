@@ -9,17 +9,24 @@ const variable = () => pc('variable', '변동비율(식재료·수수료 등)', 
 
 export const profitCalculators: Record<string, Calculator> = {
   'break-even': {
-    fields: [fixed(), variable(), spend(), days()],
+    fields: [
+      won('labor', '예상 월 인건비', 6000000, { optional: true, storeKey: 'monthlyLabor', help: '직원 급여·주휴수당·4대보험·퇴직금 적립 포함. 사장님 몫의 급여도 챙기려면 더해 주세요.' }),
+      won('fixed', '인건비 외 월 고정비(임대료·관리비 등)', 3000000),
+      variable(), spend(), days(),
+    ],
     compute: (v) => {
-      const bep = breakEvenSales(v.n('fixed'), v.n('variable'));
+      const labor = v.n('labor'), total = v.n('fixed') + labor;
+      const bep = breakEvenSales(total, v.n('variable'));
       const daily = bep / v.n('days');
       const customers = ceil(daily / v.n('spend'));
+      const insights = [`하루에 손님 ${customers}명, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'];
+      if (!v.has('labor')) insights.unshift('⚠ 인건비를 입력하지 않았습니다. 직원이 있다면 넣어야 본전 매출이 정확합니다.');
       return {
-        results: [main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 고객 수', customers, '명')],
-        insights: [`하루에 손님 ${customers}명, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'],
+        results: [main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 고객 수', customers, '명'), r('월 고정비 합계', total), r('그중 인건비', labor)],
+        insights,
       };
     },
-    formula: ['손익분기 매출 = 고정비 ÷ (1 − 변동비율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
+    formula: ['손익분기 매출 = (인건비 + 그 밖의 고정비) ÷ (1 − 변동비율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)'],
   },
   'target-sales': {
     fields: [fixed(), variable(), won('profit', '월 목표 영업이익', 4000000), days(), spend({ optional: true })],

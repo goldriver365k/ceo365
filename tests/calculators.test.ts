@@ -57,6 +57,8 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('break-even', raw, '손익분기 월매출')).toBeCloseTo(15_000_000);
     expect(val('break-even', raw, '하루 필요 고객 수')).toBe(50);
     expect(run('break-even', { ...raw, variable: '100' }).status).toBe('error');
+    // 인건비를 따로 넣어도 합계가 같으면 같은 결과
+    expect(val('break-even', { ...raw, fixed: '3,000,000', labor: '6,000,000' }, '손익분기 월매출')).toBeCloseTo(15_000_000);
   });
   it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
     expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);

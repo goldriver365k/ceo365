@@ -69,7 +69,7 @@ check((await page.evaluate(() => navigator.clipboard.readText())).includes('손�
 // 기록 불러오기·삭제
 await page.goto(`${base}/history`);
 await page.locator('main .list a').first().click();
-check(await page.getByLabel('월 고정비').inputValue() === '9,000,000', '기록 불러오기');
+check(await page.getByLabel('월 고정비').inputValue() === '3,000,000' && await page.getByLabel('예상 월 인건비').inputValue() === '6,000,000', '기록 불러오기');
 await page.goto(`${base}/history`);
 await page.getByRole('button', { name: /기록 삭제/ }).click();
 check(await page.locator('main .list li').count() === 0, '기록 삭제');
