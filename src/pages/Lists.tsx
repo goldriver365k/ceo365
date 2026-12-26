@@ -40,7 +40,7 @@ export function AllCalculators() {
       {categories.filter((c) => filter === 'all' || filter === c.id).map((c) => (
         <section key={c.id}>
           <h2 className={`with-icon ${toneOf(c.id)}`}><CategoryIcon name={c.icon} />{c.name}</h2>
-          {c.id === 'support' ? <SupportList /> : <CalcList slugs={inCategory(c.id)} grouped />}
+          {c.id === 'support' ? <SupportList /> : <CalcList slugs={inCategory(c.id)} />}
         </section>
       ))}
     </>
@@ -54,7 +54,7 @@ export function CategoryPage() {
   return (
     <>
       <h1 className={`with-icon ${toneOf(cat.id)}`}><CategoryIcon name={cat.icon} />{cat.name}</h1>
-      {cat.id === 'support' ? <SupportList /> : <CalcList slugs={inCategory(cat.id)} grouped />}
+      {cat.id === 'support' ? <SupportList /> : <CalcList slugs={inCategory(cat.id)} />}
     </>
   );
 }
@@ -64,7 +64,7 @@ export function Favorites() {
   return (
     <>
       <h1>즐겨찾기</h1>
-      {favorites.length ? <CalcList slugs={favorites} /> : <p className="empty card">계산기의 별 버튼을 누르면 여기에 모입니다.</p>}
+      {favorites.length ? <CalcList slugs={favorites} /> : <p className="empty card">계산기의 ☆ 버튼을 누르면 여기에 모입니다.</p>}
     </>
   );
 }

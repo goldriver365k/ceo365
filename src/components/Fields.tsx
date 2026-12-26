@@ -1,4 +1,3 @@
-import { X } from 'lucide-react';
 import { addCommas } from '../calc/format';
 import { itemError, parseItems, type Item } from '../calc/items';
 import type { Field } from '../calc/types';
@@ -18,7 +17,7 @@ export default function FieldInput({ field: f, value, error, onChange, disabled 
               <input aria-label={`추가 항목 ${i + 1} 금액`} inputMode="decimal" autoComplete="off" placeholder="0" aria-invalid={!!itemError(item)} value={item.amount} onChange={(e) => patch(i, { amount: addCommas(e.target.value) })} />
               <span>원</span>
             </div>
-            <button type="button" className="icon-btn" aria-label={`추가 항목 ${i + 1} 삭제`} onClick={() => update(items.filter((_, j) => j !== i))}><X aria-hidden /></button>
+            <button type="button" className="icon-btn" aria-label={`추가 항목 ${i + 1} 삭제`} onClick={() => update(items.filter((_, j) => j !== i))}>✕</button>
           </div>
         ))}
         <button type="button" className="btn ghost wide" onClick={() => update([...items, { name: '', amount: '' }])}>+ {f.label}</button>
