@@ -1,4 +1,4 @@
-import { Copy, Share2 } from 'lucide-react';
+import { Copy, Share2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { formatValue } from '../calc/format';
 import type { Output, Result } from '../calc/types';
@@ -38,7 +38,9 @@ export default function ResultPanel({ title, output }: { title: string; output: 
           <dl>{rest.filter((x) => x.detail === d).map((x, i) => <div key={x.label + i}><dt>{x.label}</dt><dd className={tone(x)}>{text(x)}</dd></div>)}</dl>
         </details>
       ))}
-      {output.insights.length > 0 && <ul className="insights">{output.insights.map((t) => <li key={t}>{t}</li>)}</ul>}
+      {output.insights.length > 0 && <ul className="insights">{output.insights.map((t) => (t.startsWith('⚠ ')
+        ? <li key={t} className="warn"><TriangleAlert size={16} role="img" aria-label="주의" />{t.slice(2)}</li>
+        : <li key={t}>{t}</li>))}</ul>}
       <div className="actions">
         <button className="btn ghost" onClick={async () => flash((await copyText(full())) ? '결과를 복사했습니다.' : '복사하지 못했습니다.')}><Copy size={18} />결과 복사</button>
         <button className="btn ghost" onClick={async () => { const s = await shareText(full()); if (s !== 'shared') flash(s === 'copied' ? '결과를 복사했습니다.' : '공유하지 못했습니다.'); }}><Share2 size={18} />공유</button>
