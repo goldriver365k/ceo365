@@ -23,5 +23,5 @@ await fav.screenshot({ path: 'public/favicon-32.png', omitBackground: true });
 await fav.close();
 await shot(1200, 630, `<div style="width:1200px;height:630px;background:#172149;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 96px;box-sizing:border-box">
 <div style="display:flex;align-items:center;gap:20px;font-size:44px;font-weight:700;color:#ffb067">${svg.replace('<svg ', '<svg width="72" height="72" ')}CEO365</div><div style="font-size:120px;font-weight:800">사장님 계산기</div>
-<div style="font-size:48px;font-weight:600">사장님의 숫자가 매장의 경쟁력입니다.</div><div style="font-size:36px;margin-top:12px;color:#ffb067">외식업 사장님을 위한 경영계산기</div></div>`, 'public/og.png');
+<div style="font-size:48px;font-weight:600">외식업 사장님을 위한 경영계산기</div></div>`, 'public/og.png');
 await browser.close();

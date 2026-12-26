@@ -392,6 +392,3 @@ section > details.card:last-child { border-radius: 0 0 var(--radius) var(--radiu
 /* 가져온 값을 지우는 버튼은 눈에 띄게 붉은색 */
 .btn.danger { background: var(--loss); border-color: var(--loss); color: var(--on-primary); }
 .btn.danger:hover { background: var(--loss); color: var(--on-primary); filter: brightness(.9); }
-/* 홈 상단: 부제목 + 슬로건 */
-.intro .subtitle { margin: 8px 0 2px; font-size: .9375rem; font-weight: 700; color: var(--primary-strong); }
-.intro h1 { margin-top: 0; text-wrap: balance; }
