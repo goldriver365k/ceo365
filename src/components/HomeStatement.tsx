@@ -109,7 +109,7 @@ export default function HomeStatement() {
       <p className="home-spend">변동비율 <b>{sales > 0 ? percent(variableLines.reduce((sum, [id]) => sum + (parseNumber(form[id] ?? '') || 0), 0), supply) : '-'}</b></p>
       <p className="muted">아래 고정비·인건비는 한 달 금액이며 손익분기점 계산기와 같은 칸입니다.</p>
       <CostFields raw={form} onChange={set} />
-      <p className="home-spend">매장 총인건비(월) <b>{effective.form.labor ? `${effective.form.labor}원` : '-'}</b></p>
+      <p className="home-spend">매장 인건비(월) <b>{effective.form.labor ? `${effective.form.labor}원` : '-'}</b></p>
       {effective.staff && effective.staff.total > 0 && (
         <p className="muted">점주 {won(effective.staff.owner)}원 · 정규직 {won(effective.staff.ft)}원 · 아르바이트 {won(effective.staff.pt)}원 · 4대보험·퇴직금 {won(effective.staff.burden)}원</p>
       )}

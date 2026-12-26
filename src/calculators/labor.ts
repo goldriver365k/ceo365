@@ -271,12 +271,12 @@ export const laborCalculators: Record<string, Calculator> = {
       const pay = v.n('salary') + v.n('wage') * (v.n('hours') + v.n('holiday')) + v.n('extra');
       const insRate = rate(v, 'insRate', (std.pension.total + std.health.total + std.longTermCareOfIncome + std.employment.unemployment) / 2 + 0.25);
       const ins = (pay * insRate) / 100, retire = v.s('retire') === 'y' ? pay / 12 : 0, total = pay + ins + retire;
-      const results = [main('월 총인건비', total), r('급여·수당', pay), r('사업주 보험료(추정)', ins), r('퇴직급여 적립', retire), r('연간 환산', total * 12)];
+      const results = [main('월 인건비', total), r('급여·수당', pay), r('사업주 보험료(추정)', ins), r('퇴직급여 적립', retire), r('연간 환산', total * 12)];
       const insights = [`적용한 사업주 보험료율은 ${insRate.toFixed(2)}%입니다.`];
       if (v.n('sales') > 0) { results.push(rp('매출 대비 인건비율', pct(total, v.n('sales')))); insights.push('사장님 본인 인건비는 따로 넣지 않으면 포함되지 않습니다.'); }
       return { results, insights };
     },
-    formula: ['급여 = 월급 합계 + 시급 × (근로시간 + 주휴시간) + 추가비용', '총인건비 = 급여 + 급여 × 보험료율 + 급여 ÷ 12'],
+    formula: ['급여 = 월급 합계 + 시급 × (근로시간 + 주휴시간) + 추가비용', '인건비 = 급여 + 급여 × 보험료율 + 급여 ÷ 12'],
     sources: ['minimumWage', 'pension', 'health', 'employment'],
   },
 };
