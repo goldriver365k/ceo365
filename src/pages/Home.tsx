@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Faq from '../components/Faq';
 import CategoryIcon from '../components/Icon';
-import StoreSales from '../components/StoreSales';
+import HomeStatement from '../components/HomeStatement';
 import { calculators, categories, popularSlugs } from '../data/catalog';
 import { search } from '../lib/search';
 import { useHistory } from '../lib/storage';
@@ -55,7 +55,7 @@ export default function Home() {
     <>
       <div className="intro">
         <h1>사장님의 성공을 함께합니다</h1>
-        <StoreSales />
+        <HomeStatement />
         <Link to="/calculators" state={{ focus: 'search' }} className="search-link">
           <Search aria-hidden /><span>원가, 월급, 배달… 계산기 찾기</span>
         </Link>

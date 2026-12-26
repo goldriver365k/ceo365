@@ -1,0 +1,53 @@
+// 첫 화면의 이번 달 손익계산서. 기간 실적을 입력하면 한 달 예상치로 바꾼다
+import { parseNumber } from './format';
+
+/** 기간 동안의 금액을 넣는 칸(매출에 따라 변하는 값) */
+export const variableLines = [['food', '식재료비'], ['card', '카드 수수료'], ['delivery', '배달 수수료'], ['royalty', '로열티']] as const;
+/** 한 달 금액을 넣는 칸(고정비) */
+export const fixedLines = [
+  ['rent', '임대료'], ['mgmt', '관리비'], ['labor', '인건비'], ['electric', '전기요금'], ['water', '수도요금'], ['gas', '가스요금'],
+  ['waste', '음식물쓰레기 처리비'], ['internet', '인터넷요금'], ['ads', '광고비'], ['depreciation', '감가상각비'], ['other', '기타 고정비'],
+] as const;
+
+export type StatementForm = Record<string, string> & { start: string; end: string; days: string };
+
+const DAY = 86_400_000;
+const utc = (d: string) => Date.parse(`${d}T00:00:00Z`);
+
+/** 입력 기간의 일수와 그 달의 일수. 날짜가 잘못되면 null */
+export const periodOf = (start: string, end: string) => {
+  const a = utc(start), b = utc(end);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return null;
+  const d = new Date(a);
+  const monthDays = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  return { days: Math.round((b - a) / DAY) + 1, monthDays };
+};
+
+export const statement = (form: StatementForm) => {
+  const period = periodOf(form.start, form.end);
+  const n = (k: string) => parseNumber(form[k] ?? '') || 0;
+  const sales = n('sales');
+  if (!period || !(sales > 0)) return null;
+  // 한 달 예상 = 기간 값 × (그 달 일수 ÷ 입력 일수)
+  const factor = period.monthDays / period.days;
+  const line = ([id, label]: readonly [string, string], monthly: boolean) => ({ id, label, period: monthly ? n(id) / factor : n(id), month: monthly ? n(id) : n(id) * factor });
+  const variable = variableLines.map((l) => line(l, false));
+  const fixed = fixedLines.map((l) => line(l, true));
+  const sum = (list: { period: number; month: number }[], k: 'period' | 'month') => list.reduce((s, x) => s + x[k], 0);
+  const total = (k: 'period' | 'month') => {
+    const revenue = k === 'period' ? sales : sales * factor;
+    const v = sum(variable, k), f = sum(fixed, k);
+    return { sales: revenue, variable: v, gross: revenue - v, fixed: f, profit: revenue - v - f };
+  };
+  const receipts = n('receipts'), month = total('month');
+  const rate = month.variable / month.sales;
+  const bep = rate < 1 ? month.fixed / (1 - rate) : null;
+  return {
+    ...period, factor, variable, fixed, actual: total('period'), month,
+    receipts: receipts > 0 ? receipts * factor : null,
+    avgSpend: receipts > 0 ? sales / receipts : null,
+    margin: (month.profit / month.sales) * 100,
+    bep,
+  };
+};
+export type Statement = NonNullable<ReturnType<typeof statement>>;

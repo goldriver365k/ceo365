@@ -1,6 +1,7 @@
 // 계산기끼리 같은 자료를 함께 쓴다. '결과 저장'한 값을 매장별로 모아 두고, 다른 계산기의 빈칸을 채운다.
 import { parseNumber } from '../calc/format';
 import { parseItems, sumItems } from '../calc/items';
+import { fixedLines, variableLines, type Statement, type StatementForm } from '../calc/statement';
 import { read, subscribe, write, getStore } from './storage';
 import { useSyncExternalStore } from 'react';
 
@@ -35,7 +36,9 @@ const maps: Record<string, Record<string, string>> = {
   'min-order': { pack: 'deliveryPack', broker: 'broker', payment: 'payment', rider: 'rider' },
   takeout: { food: 'orderFood', card: 'cardRate' },
   'startup-cost': { deposit: 'deposit' },
-  payback: { invest: 'invest', deposit: 'deposit' },
+  payback: { invest: 'invest', deposit: 'deposit', profit: 'monthlyProfit' },
+  rent: { sales: 'monthlySales' },
+  'cash-flow': { income: 'monthlySales', expense: 'totalCost' },
   'working-capital': { fixed: 'fixedTotal', variable: 'variableRate' },
   'loan-interest': { principal: 'principal', rate: 'loanRate', months: 'loanMonths' },
   'loan-repayment': { principal: 'principal', rate: 'loanRate', months: 'loanMonths' },
@@ -126,19 +129,41 @@ const book = () => read<Book>('shared', empty);
 export const getShared = (): Pool => book()[getStore().id] ?? none;
 export const saveShared = (slug: string, raw: Raw, visible: string[], computed?: Record<string, number | undefined>) =>
   write('shared', { ...book(), [getStore().id]: merge(getShared(), slug, raw, visible, computed) });
-/** 홈에서 입력한 매장 매출. 영수증 수는 알 수 없으므로 객단가를 직접 값으로 넘긴다 */
-export const mergeHome = (pool: Pool, period: 'day' | 'week' | 'month', f: { monthlySales: number; monthlyCustomers: number | null; avgSpend: number | null }, days: number): Pool => {
-  const next: Pool = { ...pool, monthlySales: fmt(Math.round(f.monthlySales)) };
-  if (period === 'day' && days > 0) next.days = fmt(days);
-  delete next.receipts;
-  if (f.avgSpend !== null) { next.avgSpend = fmt(Math.round(f.avgSpend)); next.spendMode = 'direct'; }
+/** 첫 화면 손익계산서를 공유 자료에 반영한다. 손익계산서에서 지운 값은 함께 지운다 */
+export const mergeStatement = (pool: Pool, prev: StatementForm, form: StatementForm, st: Statement | null): Pool => {
+  const next = { ...pool };
+  const costs = [...variableLines, ...fixedLines].map(([id]) => id as string);
+  for (const id of costs) if (prev[id] && !form[id]) delete next[id];
+  if (form.days) next.days = form.days;
+  // 고정비: 한 달 금액 그대로
+  for (const [id] of fixedLines) if (form[id]) next[id] = form[id];
+  if (form.rent) next.rentType = 'fixed';
+  if (form.labor) next.laborMode = 'direct';
+  if (num(next.rent) + num(next.mgmt)) next.rentTotal = fmt(rentSum(next));
+  if (form.ads || form.depreciation || form.other) next.extras = items([['광고비', num(next.ads)], ['감가상각비', num(next.depreciation)], ['기타 고정비', num(next.other)]]);
+  else if (prev.ads || prev.depreciation || prev.other) delete next.extras;
+  if (utilitySum(next)) delete next.utility;
+  if (!st) return next;
+  // 매출·영수증·변동비: 한 달 예상치
+  const month = (v: number) => fmt(Math.round(v));
+  next.monthlySales = month(st.month.sales);
+  if (st.receipts !== null && st.avgSpend !== null) {
+    next.receipts = month(st.receipts);
+    next.avgSpend = month(st.avgSpend);
+    next.spendMode = 'period';
+  } else if (prev.receipts) { delete next.receipts; delete next.avgSpend; delete next.spendMode; }
+  for (const x of st.variable) if (form[x.id]) next[x.id] = month(x.month);
+  if (st.month.variable) next.variableRate = fmt((st.month.variable / st.month.sales) * 100);
+  if (st.month.fixed) next.fixedTotal = month(st.month.fixed);
+  next.totalCost = month(st.month.variable + st.month.fixed);
+  next.monthlyProfit = month(Math.max(st.month.profit, 0));
   const perMonth = num(next.days);
   if (perMonth > 0) {
-    next.dailySales = fmt(Math.round(f.monthlySales / perMonth));
-    if (f.monthlyCustomers !== null) next.dailyCustomers = fmt(Math.round(f.monthlyCustomers / perMonth));
+    next.dailySales = month(st.month.sales / perMonth);
+    if (st.receipts !== null) next.dailyCustomers = month(st.receipts / perMonth);
   }
   return next;
 };
-export const saveHomeSales = (...args: [Parameters<typeof mergeHome>[1], Parameters<typeof mergeHome>[2], number]) =>
-  write('shared', { ...book(), [getStore().id]: mergeHome(getShared(), ...args) });
+export const saveStatement = (prev: StatementForm, form: StatementForm, st: Statement | null) =>
+  write('shared', { ...book(), [getStore().id]: mergeStatement(getShared(), prev, form, st) });
 export const useShared = () => useSyncExternalStore(subscribe, getShared);

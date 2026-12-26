@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { forecast } from '../src/calc/forecast';
-import { fill, merge, mergeHome } from '../src/lib/shared';
+import { statement, type StatementForm } from '../src/calc/statement';
+import { fill, merge, mergeStatement } from '../src/lib/shared';
 
 const be = { rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '400,000', water: '100,000', gas: '200,000', waste: '50,000', internet: '50,000', extras: '[{"name":"보험료","amount":"100,000"}]', laborMode: 'calc', ftCount: '1', variable: '40', days: '26', spendMode: 'period', periodSales: '31,200,000', receipts: '2,600' };
 
@@ -23,24 +23,30 @@ describe('계산기 간 자료 공유', () => {
   });
   it('빈 공유 자료는 아무 칸도 채우지 않고, 뜻이 다른 칸은 섞지 않는다', () => {
     expect(fill({}, 'break-even')).toEqual({});
-    expect(fill(pool, 'rent')).toEqual({});
+    expect(fill(pool, 'rent')).toEqual({ sales: '31,200,000' });
     expect(fill(pool, 'required-customers')).toEqual({ spend: '12,000', days: '26' });
     expect(fill(pool, 'productivity')).toEqual({ sales: '31,200,000', labor: '9,000,000' });
   });
 });
 
-describe('홈: 월 예상 매출', () => {
-  it('1일·일주일·한 달', () => {
-    expect(forecast('day', 1_200_000, 100, 0, 26)).toEqual({ monthlySales: 31_200_000, monthlyCustomers: 2600, avgSpend: 12_000 });
-    expect(forecast('week', 7_000_000, 0, 10_000, 0)!.monthlySales).toBeCloseTo(7_000_000 * 365 / 7 / 12);
-    expect(forecast('month', 0, 2600, 12_000, 0)!.monthlySales).toBe(31_200_000);
-    expect(forecast('month', 5_000_000, 0, 0, 0)).toEqual({ monthlySales: 5_000_000, monthlyCustomers: null, avgSpend: null });
-    expect(forecast('day', 0, 100, 0, 26)).toBeNull();
+describe('첫 화면 손익계산서', () => {
+  const form = { start: '2026-11-01', end: '2026-11-10', days: '26', sales: '10,000,000', receipts: '800', food: '3,500,000', card: '', delivery: '', royalty: '', rent: '2,000,000', mgmt: '200,000', labor: '8,000,000' } as StatementForm;
+  const st = statement(form)!;
+  it('10일 자료를 한 달(30일) 예상으로 바꾼다. 고정비는 한 달 금액 그대로', () => {
+    expect(st.month).toEqual({ sales: 30_000_000, variable: 10_500_000, gross: 19_500_000, fixed: 10_200_000, profit: 9_300_000 });
+    expect(st.actual.fixed).toBeCloseTo(3_400_000);
+    expect([st.avgSpend, st.receipts]).toEqual([12_500, 2400]);
+    expect(statement({ ...form, end: '2026-11-30' })!.factor).toBe(1);
+    expect(statement({ ...form, end: '2026-10-30' })).toBeNull();
+    expect(statement({ ...form, sales: '' })).toBeNull();
   });
-  it('저장하면 계산기에 채워진다', () => {
-    const pool = mergeHome({ receipts: '1' }, 'day', forecast('day', 1_200_000, 100, 0, 26)!, 26);
-    expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '31,200,000', days: '26', avgSpend: '12,000' });
-    expect(fill(pool, 'break-even')).toMatchObject({ spend: '12,000', spendMode: 'direct' });
-    expect(fill(pool, 'hourly-sales')).toEqual({ sales: '1,200,000', customers: '100' });
+  it('모든 계산기에 반영하고, 지운 값은 함께 지운다', () => {
+    const pool = mergeStatement({}, form, form, st);
+    expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '30,000,000', days: '26', avgSpend: '12,500', food: '10,500,000', labor: '8,000,000', rent: '2,200,000' });
+    expect(fill(pool, 'break-even')).toMatchObject({ periodSales: '30,000,000', receipts: '2,400', spendMode: 'period', variable: '35', laborMode: 'direct', mgmt: '200,000' });
+    expect(fill(pool, 'average-spend')).toEqual({ sales: '30,000,000', receipts: '2,400' });
+    expect(fill(pool, 'working-capital')).toEqual({ fixed: '10,200,000', variable: '35' });
+    const cleared = { ...form, mgmt: '' };
+    expect(fill(mergeStatement(pool, form, cleared, statement(cleared)), 'break-even').mgmt).toBeUndefined();
   });
 });

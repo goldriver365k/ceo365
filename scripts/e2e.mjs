@@ -211,15 +211,19 @@ await page.goto(`${base}/calculators/monthly-profit`);
 check(await page.getByLabel('월매출').inputValue() === '31,200,000' && await page.getByLabel('전기·가스·수도').inputValue() === '700,000' && await page.locator('.shared-note').count() === 1, '자료 공유');
 await page.getByRole('button', { name: '가져온 값 지우고 다시 입력' }).click();
 check(await page.getByLabel('월매출').inputValue() === '' && await page.locator('.shared-note').count() === 0, '다시 입력');
-// 홈: 월 예상 매출
+// 첫 화면 손익계산서
 await page.goto(`${base}/`);
-await page.getByLabel('1일 매출').fill('1200000');
-await page.getByLabel('1일 고객수').fill('100');
-await page.getByLabel('월 영업일수').fill('26');
-check((await page.locator('.store-sales-result').innerText()).includes('31,200,000원'), '월 예상 매출');
-await page.getByRole('button', { name: '저장하고 계산기에 채우기' }).click();
+await page.getByLabel('시작일').fill('2026-11-01');
+await page.getByLabel('마지막 날').fill('2026-11-10');
+await page.getByLabel('기간 매출').fill('10000000');
+await page.getByLabel('고객수(영수증 발행 수)').fill('800');
+await page.getByText('고정비 입력').click();
+await page.getByLabel('임대료', { exact: true }).fill('2000000');
+check((await page.locator('.statement').innerText()).includes('28,000,000원'), '월 예상 손익');
 await page.reload();
-check(await page.getByLabel('1일 매출').inputValue() === '1,200,000', '홈 입력 유지');
+check(await page.getByLabel('기간 매출').inputValue() === '10,000,000', '손익계산서 유지');
+await page.goto(`${base}/calculators/average-spend`);
+check(await page.getByLabel('기간 매출').inputValue() === '30,000,000', '손익계산서 반영');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');
