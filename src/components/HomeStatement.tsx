@@ -87,7 +87,7 @@ export default function HomeStatement() {
 
   return (
     <section className="card store-sales" aria-labelledby="statement-title">
-      <h2 id="statement-title">우리 매장 이번 달 손익계산서</h2>
+      <h2 id="statement-title">우리 매장 {period && period.days < period.monthDays ? '한 달 예상 손익계산서' : '이번 달 손익계산서'}</h2>
       <div className="two">{date('start', '시작일')}{date('end', '마지막 날')}</div>
       <p className="muted">{period ? `${period.days}일 자료${period.days < period.monthDays ? ` → 한 달(${period.monthDays}일) 예상으로 계산합니다.` : '입니다.'}` : '마지막 날은 시작일과 같거나 뒤여야 합니다.'}</p>
       {input('sales', '기간 매출', '원')}
