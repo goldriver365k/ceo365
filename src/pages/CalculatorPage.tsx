@@ -8,6 +8,8 @@ import Basis from '../components/Basis';
 import { Related, Sidebar, Switcher } from '../components/CalcNav';
 import { toneOf } from '../lib/tone';
 import FieldInput from '../components/Fields';
+import SharedNotice from '../components/SharedNotice';
+import { fill, getShared, saveShared, useShared } from '../lib/shared';
 import CalcTitle from '../components/PageTitle';
 import ResultPanel, { summarize } from '../components/ResultPanel';
 import { calculators, type CalcMeta } from '../data/catalog';
@@ -44,7 +46,10 @@ function Declarative({ meta }: { meta: CalcMeta }) {
   const calc = definitions[meta.slug];
   const recordId = (useLocation().state as { record?: string } | null)?.record;
   const saved = getHistory().find((h) => h.id === recordId);
-  const [raw, setRaw] = useState<Raw>(() => ({ ...initialRaw(calc), ...(saved && (calc.migrate?.(saved.raw) ?? saved.raw)) }));
+  // 저장한 기록을 연 것이 아니면 다른 계산기에서 저장한 자료를 먼저 채운다
+  const [shared, setShared] = useState<Raw>(() => (saved ? {} : fill(getShared(), meta.slug)));
+  const [raw, setRaw] = useState<Raw>(() => ({ ...initialRaw(calc), ...shared, ...(saved && (calc.migrate?.(saved.raw) ?? saved.raw)) }));
+  const pool = useShared();
   const [year, setYear] = useState(() => Number(saved?.raw._year) || defaultYear());
   const [submitted, setSubmitted] = useState(false);
   const [notice, setNotice] = useState('');
@@ -56,6 +61,15 @@ function Declarative({ meta }: { meta: CalcMeta }) {
   const result = runCalculator(calc, raw, { std: standards[year] });
   const storeFields = calc.fields.filter((f) => f.storeKey && store[f.storeKey as StoreKey]);
   const set = (id: string, v: string) => setRaw((p) => ({ ...p, [id]: v }));
+  const available = fill(pool, meta.slug);
+  // 가져온 값을 그대로 두고 있는 칸(선택 상자 제외)
+  const sharedLabels = visibleFields(calc, raw).filter((f) => f.type !== 'select' && shared[f.id] && raw[f.id] === shared[f.id]).map((f) => f.label);
+  const loadShared = () => { setShared(available); setRaw((p) => ({ ...p, ...available })); setNotice(''); };
+  const clearShared = () => {
+    const blank = initialRaw(calc);
+    setRaw((p) => ({ ...p, ...Object.fromEntries(Object.keys(shared).filter((id) => p[id] === shared[id]).map((id) => [id, blank[id] ?? ''])) }));
+    setShared({});
+  };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +80,15 @@ function Declarative({ meta }: { meta: CalcMeta }) {
       return;
     }
     const ok = addHistory({ slug: meta.slug, raw: { ...raw, ...(calc.usesYear ? { _year: String(year) } : {}) }, summary: summarize(result.output) });
-    setNotice(ok ? '계산기록에 저장했습니다.' : '기기 저장 공간을 사용할 수 없어 기록을 저장하지 못했습니다.');
+    const value = (label: string) => { const x = result.output.results.find((y) => y.label === label); return typeof x?.value === 'number' ? Math.round(x.value) : undefined; };
+    saveShared(meta.slug, raw, visibleFields(calc, raw).map((f) => f.id), {
+      labor: meta.slug === 'break-even' || meta.slug === 'target-sales' ? value('인건비') : undefined,
+      avgSpend: meta.slug === 'break-even' || meta.slug === 'target-sales' || meta.slug === 'average-spend' ? value('평균 객단가') : undefined,
+      fixedTotal: value('월 고정비 합계'),
+      targetSales: meta.slug === 'target-sales' ? value('목표 월매출') : undefined,
+      invest: meta.slug === 'startup-cost' ? Number(result.output.results[0].value) : undefined,
+    });
+    setNotice(ok ? '계산기록에 저장했습니다. 같은 자료를 쓰는 계산기에도 채워집니다.' : '기기 저장 공간을 사용할 수 없어 기록을 저장하지 못했습니다.');
     reveal();
   };
 
@@ -88,7 +110,9 @@ function Declarative({ meta }: { meta: CalcMeta }) {
                 ...(loaded.spend && 'spendMode' in p ? { spendMode: 'direct' } : {}),
               };
             })}>내 매장 정보 불러오기</button>}
+            {Object.keys(available).length > 0 && !sharedLabels.length && <button type="button" onClick={loadShared}>저장 자료 불러오기</button>}
           </div>
+          <SharedNotice labels={sharedLabels} onClear={clearShared} />
           {calc.usesYear && (
             <div className="field">
               <label htmlFor="year">적용 기준 연도</label>

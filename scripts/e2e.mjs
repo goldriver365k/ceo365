@@ -203,6 +203,14 @@ await page.getByLabel('영수증 발행 수').fill('3000');
 check((await page.locator('.result').innerText()).includes('10,400원'), '건수 변경 반영');
 await page.getByLabel('평균 객단가 입력 방식').selectOption('direct');
 check(await page.getByLabel('평균 객단가', { exact: true }).count() === 1 && await page.getByLabel('영수증 발행 수').count() === 0, '직접 입력 방식');
+// 계산기 간 자료 공유
+await page.goto(`${base}/calculators/break-even`);
+await page.getByRole('button', { name: '예시 입력' }).click();
+await page.getByRole('button', { name: '결과 저장' }).click();
+await page.goto(`${base}/calculators/monthly-profit`);
+check(await page.getByLabel('월매출').inputValue() === '31,200,000' && await page.getByLabel('전기·가스·수도').inputValue() === '700,000' && await page.locator('.shared-note').count() === 1, '자료 공유');
+await page.getByRole('button', { name: '가져온 값 지우고 다시 입력' }).click();
+check(await page.getByLabel('월매출').inputValue() === '' && await page.locator('.shared-note').count() === 0, '다시 입력');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

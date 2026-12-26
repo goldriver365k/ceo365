@@ -4,6 +4,8 @@ import { analyzePnl, costItems, simulate, type Pnl, type Scenario } from '../cal
 import type { Output } from '../calc/types';
 import Basis from '../components/Basis';
 import FieldInput from '../components/Fields';
+import SharedNotice from '../components/SharedNotice';
+import { fill, getShared, saveShared, useShared } from '../lib/shared';
 import CalcTitle from '../components/PageTitle';
 import ResultPanel, { summarize } from '../components/ResultPanel';
 import type { CalcMeta } from '../data/catalog';
@@ -21,7 +23,9 @@ const presets: [string, Record<string, string>][] = [['매출 10% 증가', { sal
 
 export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
   const { saved, last, notice, setNotice, save } = useSaved(meta.slug);
-  const [raw, setRaw] = useState<Record<string, string>>(() => ({ ...blank, ...saved?.raw }));
+  const [shared, setShared] = useState<Record<string, string>>(() => (saved ? {} : fill(getShared(), meta.slug)));
+  const [raw, setRaw] = useState<Record<string, string>>(() => ({ ...blank, ...shared, ...saved?.raw }));
+  const pool = useShared();
   const [sim, setSim] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const { ref: resultRef, reveal } = useResultFocus();
@@ -67,6 +71,11 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
   const changed = simFields.some(([k]) => sim[k]);
   const compare: [string, number, number][] = [['매출', pnl.sales, after.sales], ['총비용', a.total, b.total], ['영업이익', a.profit, b.profit]];
 
+  const available = fill(pool, meta.slug);
+  const labels: Record<string, string> = { sales: '월매출', days: '영업일수', avgSpend: '객단가', deliveryShare: '배달 매출 비중', ...Object.fromEntries(costItems.map((c) => [c.id, c.label])) };
+  const sharedLabels = Object.keys(shared).filter((id) => raw[id] === shared[id]).map((id) => labels[id]);
+  const clearShared = () => { setRaw((p) => ({ ...p, ...Object.fromEntries(Object.keys(shared).filter((id) => p[id] === shared[id]).map((id) => [id, ''])) })); setShared({}); };
+
   const field = (id: string, label: string, unit: string) => (
     <FieldInput key={id} field={{ id, label, unit, example: '', optional: !opts(id).required }} value={raw[id] ?? ''} error={submitted || raw[id] ? numberError(raw[id] ?? '', opts(id)) : null} onChange={(v) => setRaw((p) => ({ ...p, [id]: v }))} />
   );
@@ -76,13 +85,15 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
     <>
       <CalcTitle meta={meta} />
       <div className="calc">
-        <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) { save(raw, summarize(output)); reveal(); } else { setNotice(''); focusFirstInvalid(); } }}>
+        <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) { save(raw, summarize(output)); saveShared(meta.slug, raw, ids, { variableRate: a.variable > 0 ? (a.variable / pnl.sales) * 100 : undefined, fixedTotal: a.fixed }); reveal(); } else { setNotice(''); focusFirstInvalid(); } }}>
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
             <button type="button" onClick={() => setRaw(example)}>예시 입력</button>
             {last && <button type="button" onClick={() => setRaw({ ...blank, ...last.raw })}>이전 값 불러오기</button>}
             {Object.values(storeValues).some(Boolean) && <button type="button" onClick={() => setRaw((p) => ({ ...p, ...Object.fromEntries(Object.entries(storeValues).filter(([, v]) => v).map(([k, v]) => [k, addCommas(v)])) }))}>내 매장 정보 불러오기</button>}
+            {Object.keys(available).length > 0 && !sharedLabels.length && <button type="button" onClick={() => { setShared(available); setRaw((p) => ({ ...p, ...available })); }}>저장 자료 불러오기</button>}
           </div>
+          <SharedNotice labels={sharedLabels} onClear={clearShared} />
           <p className="muted">모든 금액은 <b>월 기준, 부가세 제외</b>(또는 모두 포함)로 통일해 입력하세요.</p>
           <h3 className="group">매출</h3>
           {field('sales', '월매출', '원')}

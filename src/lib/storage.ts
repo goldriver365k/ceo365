@@ -84,6 +84,7 @@ export const clearAll = () => {
   write('favorites', []);
   write('stores', defaultBook);
   ['menus', 'ingredients', 'preps'].forEach((k) => write(k, []));
+  write('shared', {});
 };
 
 export const useFavorites = () => useSyncExternalStore(subscribe, getFavorites);

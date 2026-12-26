@@ -247,3 +247,5 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .item-row .input-unit input { padding-right: 34px; }
 .item-row .input-unit span { right: 10px; }
 .item-row .icon-btn { min-width: 40px; }
+.shared-note { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
+.shared-note p { margin: 0 0 8px; }
