@@ -22,7 +22,7 @@ export const laborCalculators: Record<string, Calculator> = {
   wage: {
     usesYear: true,
     fields: [
-      select('payType', '급여 형태', [{ value: 'hourly', label: '시급제 (아르바이트)' }, { value: 'monthly', label: '월급제 (직원)' }]),
+      { ...select('payType', '급여 형태', [{ value: 'monthly', label: '월급제 (직원)' }, { value: 'hourly', label: '시간제 (알바)' }]), buttons: true, initial: 'hourly', example: 'hourly' },
       won('salary', '월급여(세전)', 2500000, { positive: true, showIf: isMonthly }),
       { ...hourly(), showIf: isHourly },
       num('hours', '하루 근로시간', '시간', 8, { positive: true, max: 24, showIf: (raw) => isHourly(raw) && raw.mode !== 'weeks', help: '휴게시간은 빼고 입력하세요.' }),

@@ -296,3 +296,8 @@ input:disabled { opacity: .55; cursor: not-allowed; }
   .chips.filter { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 3px 16px 8px; scrollbar-width: none; }
   .chips.filter button { flex: none; white-space: nowrap; }
 }
+/* 둘 중 하나를 고르는 버튼 */
+.field .field-label { display: block; font-weight: 700; margin-bottom: 6px; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.segmented button { min-height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-weight: 800; cursor: pointer; }
+.segmented button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }

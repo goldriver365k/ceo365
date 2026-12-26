@@ -12,6 +12,8 @@ export interface Field {
   /** 이 칸 앞에 표시할 묶음 제목 */
   group?: string;
   options?: { value: string; label: string }[];
+  /** 선택지를 펼침 목록 대신 버튼으로 보여준다 */
+  buttons?: boolean;
   /** 초기값(비워두면 빈칸) */
   initial?: string;
   example: string;

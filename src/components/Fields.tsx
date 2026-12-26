@@ -27,6 +27,17 @@ export default function FieldInput({ field: f, value, error, onChange, disabled 
     );
   }
   const common = { id, value, disabled, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-e` : undefined };
+  if (f.type === 'select' && f.buttons) {
+    return (
+      <div className="field" role="group" aria-labelledby={`${id}-l`}>
+        <span className="field-label" id={`${id}-l`}>{f.label}</span>
+        <div className="segmented">
+          {f.options!.map((o) => <button type="button" key={o.value} disabled={disabled} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+        </div>
+        {f.help && <small>{f.help}</small>}
+      </div>
+    );
+  }
   return (
     <div className="field">
       <label htmlFor={id}>{f.label}{f.optional && <em> (선택)</em>}</label>
