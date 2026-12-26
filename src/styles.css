@@ -392,3 +392,8 @@ section > details.card:last-child { border-radius: 0 0 var(--radius) var(--radiu
 /* 가져온 값을 지우는 버튼은 눈에 띄게 붉은색 */
 .btn.danger { background: var(--loss); border-color: var(--loss); color: var(--on-primary); }
 .btn.danger:hover { background: var(--loss); color: var(--on-primary); filter: brightness(.9); }
+/* 상단 이름 아래 작은 부제목 */
+.brand-text { display: flex; flex-direction: column; line-height: 1.3; }
+.brand .brand-sub { font-size: .75rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.intro { padding-top: 16px; }
+@media (max-width: 359px) { .brand .brand-sub { font-size: .625rem; } .brand-mark { width: 28px; height: 28px; } .brand-text { font-size: 1.05rem; } }

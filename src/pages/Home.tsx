@@ -56,7 +56,7 @@ export default function Home() {
   return (
     <>
       <div className="intro">
-        <h1>외식업 사장님을 위한 경영계산기</h1>
+        <h1 className="sr-only">사장님 계산기</h1>
         <HomeStatement />
         <p><Link to="/glossary" className="btn ghost wide glossary-link">용어설명 (가나다 순)</Link></p>
       </div>

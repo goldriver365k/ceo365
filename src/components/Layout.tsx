@@ -19,7 +19,7 @@ export default function Layout() {
           {!isToss && pathname !== '/' && (
             <button className="icon-btn" onClick={() => (key === 'default' ? navigate('/') : navigate(-1))} aria-label="뒤로가기"><ChevronLeft /></button>
           )}
-          <Link to="/" className="brand"><span className="brand-mark" aria-hidden />사장님 계산기<small>CEO365</small></Link>
+          <Link to="/" className="brand"><span className="brand-mark" aria-hidden /><span className="brand-text"><span>사장님 계산기 <small>CEO365</small></span><span className="brand-sub">외식업 사장님을 위한 경영계산기</span></span></Link>
           <nav className="topnav" aria-label="주요 메뉴">
             <NavLink to="/" end>홈</NavLink>
             <NavLink to="/calculators" end>전체 계산기</NavLink>
