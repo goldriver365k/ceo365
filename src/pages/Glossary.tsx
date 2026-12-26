@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { calculators } from '../data/catalog';
 import { glossary } from '../data/glossary';
 
 // 가나다 순. 숫자로 시작하는 말은 뒤에 둔다
 const digit = (s: string) => Number(/^\d/.test(s));
-const sorted = [...glossary].sort(([a], [b]) => digit(a) - digit(b) || a.localeCompare(b, 'ko'));
+const sorted = [...glossary].sort((a, b) => digit(a.t) - digit(b.t) || a.t.localeCompare(b.t, 'ko'));
 const norm = (s: string) => s.toLowerCase().replace(/\s/g, '');
 
 export default function Glossary() {
   const [q, setQ] = useState('');
   const key = norm(q);
-  const found = sorted.filter(([term, desc, alias = '']) => !key || [term, desc, alias].some((s) => norm(s).includes(key)));
+  const found = sorted.filter(({ t, d, a = '' }) => !key || [t, d, a].some((s) => norm(s).includes(key)));
   return (
     <>
       <h1>용어설명</h1>
@@ -20,10 +22,18 @@ export default function Glossary() {
       </div>
       {found.length === 0 ? <p className="card empty">"{q}"에 해당하는 용어가 없습니다.</p> : (
         <div className="card glossary">
-          {found.map(([term, desc]) => (
-            // 찾는 중에는 설명을 펼쳐 보여 준다
-            <details key={term} open={key ? true : undefined}><summary>{term}</summary><p>{desc}</p></details>
-          ))}
+          {found.map(({ t, d, m, e, c }) => {
+            const calc = calculators.find((x) => x.slug === c);
+            return (
+              <details key={t} open={key ? true : undefined}>
+                <summary>{t}</summary>
+                <p><b>{d}</b></p>
+                <p>{m}</p>
+                {e && <p className="term-example"><span>계산·예시</span>{e}</p>}
+                {calc && <p><Link to={`/calculators/${calc.slug}`}>{calc.name} 바로가기 →</Link></p>}
+              </details>
+            );
+          })}
         </div>
       )}
     </>

@@ -280,3 +280,6 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .glossary summary::after { content: '▼'; color: var(--muted); font-size: .8rem; }
 .glossary details[open] summary::after { content: '▲'; color: var(--primary); }
 .glossary details p { margin: 0 0 14px; color: var(--muted); }
+.glossary details p b { color: var(--text); }
+.glossary .term-example { padding: 10px 12px; border-radius: 10px; background: var(--bg); color: var(--text); white-space: pre-line; }
+.glossary .term-example span { display: block; margin-bottom: 4px; font-size: .8rem; font-weight: 800; color: var(--primary); }
