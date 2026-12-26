@@ -388,3 +388,6 @@ section > details.card:last-child { border-radius: 0 0 var(--radius) var(--radiu
 
 .footer { margin-top: 24px; }
 .footer-links { display: flex; gap: 24px; }
+/* 가져온 값을 지우는 버튼은 눈에 띄게 붉은색 */
+.btn.danger { background: var(--loss); border-color: var(--loss); color: var(--on-primary); }
+.btn.danger:hover { background: var(--loss); color: var(--on-primary); filter: brightness(.9); }
