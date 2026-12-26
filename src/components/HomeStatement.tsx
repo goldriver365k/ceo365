@@ -85,7 +85,11 @@ export default function HomeStatement() {
 
   return (
     <section className="card store-sales" aria-labelledby="statement-title">
-      <h2 id="statement-title">우리 매장 {period && period.days < period.monthDays ? '한 달 예상 손익계산서' : '이번 달 손익계산서'}</h2>
+      <details>
+      <summary>
+        <h2 id="statement-title">우리 매장 {period && period.days < period.monthDays ? '한 달 예상 손익계산서' : '한 달 손익계산서'}</h2>
+        <small>{s ? `월 ${period && period.days < period.monthDays ? '예상 ' : ''}${s.month.profit < 0 ? '영업손실' : '영업이익'} ${won(s.month.profit)}원` : '눌러서 매출과 비용을 입력하세요'}</small>
+      </summary>
       <div className="two">{date('start', '시작일')}{date('end', '마지막 날')}</div>
       <p className="muted">{period ? `${period.days}일 자료${period.days < period.monthDays ? ` → 한 달(${period.monthDays}일) 예상으로 계산합니다.` : '입니다.'}` : '마지막 날은 시작일과 같거나 뒤여야 합니다.'}</p>
       <div className="field">
@@ -130,6 +134,7 @@ export default function HomeStatement() {
         </div>
       ) : <p className="muted">매출을 입력하면 손익계산서가 만들어집니다.</p>}
       <p className="muted">{failed ? '기기 저장 공간을 사용할 수 없어 저장하지 못했습니다.' : '입력한 값은 이 기기에 저장되고 계산기에 자동으로 채워집니다.'}</p>
+      </details>
     </section>
   );
 }

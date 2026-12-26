@@ -213,10 +213,13 @@ await page.getByRole('button', { name: '가져온 값 지우고 다시 입력' }
 check(await page.getByLabel('월매출').inputValue() === '' && await page.locator('.shared-note').count() === 0, '다시 입력');
 // 손익계산서는 손익분기점에 저장한 고정비를 그대로 보여 준다
 await page.goto(`${base}/`);
+check(!(await page.getByLabel('기간 매출').isVisible()), '손익계산서 막대는 닫힌 채 시작');
+await page.locator('#statement-title').click();
 check(await page.getByLabel('전기요금').inputValue() === '400,000' && await page.getByLabel('임대료 방식').count() === 1, '손익분기점 고정비 연동');
 // 첫 화면 손익계산서 (저장값 없이 시작)
 await page.evaluate(() => localStorage.clear());
 await page.reload();
+await page.locator('#statement-title').click();
 await page.getByLabel('시작일').fill('2026-11-01');
 await page.getByLabel('마지막 날').fill('2026-11-10');
 await page.getByLabel('매출 금액 기준').selectOption('excl');
@@ -234,7 +237,7 @@ check((await page.locator('.statement').innerText()).includes('27,272,727'), '�
 await page.getByLabel('매출 금액 기준').selectOption('excl');
 check(await page.getByRole('heading', { name: '우리 매장 한 달 예상 손익계산서' }).count() === 1, '예상 손익계산서 제목');
 await page.getByLabel('마지막 날').fill('2026-11-30');
-check(await page.getByRole('heading', { name: '우리 매장 이번 달 손익계산서' }).count() === 1, '한 달 자료 제목');
+check(await page.getByRole('heading', { name: '우리 매장 한 달 손익계산서' }).count() === 1, '한 달 자료 제목');
 await page.getByLabel('마지막 날').fill('2026-11-10');
 await page.getByLabel('정규직 인원').fill('2');
 await page.getByLabel('정규직 1인 월급').fill('2500000');
@@ -244,6 +247,7 @@ await page.getByLabel('인건비 입력 방식').selectOption('direct');
 await page.getByLabel('예상 월 인건비').fill('5000000');
 check((await page.locator('.statement').innerText()).includes('23,000,000원'), '직접 입력 인건비');
 await page.reload();
+await page.locator('#statement-title').click();
 check(await page.getByLabel('기간 매출').inputValue() === '10,000,000', '손익계산서 유지');
 await page.goto(`${base}/calculators/average-spend`);
 check(await page.getByLabel('기간 매출').inputValue() === '30,000,000', '손익계산서 반영');
