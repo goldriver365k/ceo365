@@ -30,6 +30,23 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
   return (await copyText(text)) ? 'copied' : 'failed';
 }
 
+/** 파일 내려받기. 토스에서는 앱의 파일 저장 기능을 쓴다 */
+export async function saveFile(fileName: string, bytes: Uint8Array, mimeType: string) {
+  if (isToss) {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    await (await sdk()).saveBase64Data({ data: btoa(binary), fileName, mimeType });
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mimeType }));
+  const a = document.createElement('a');
+  a.href = url; a.download = fileName;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export async function openExternal(url: string) {
   if (isToss) await (await sdk()).openURL(url);
   else window.open(url, '_blank', 'noopener,noreferrer');

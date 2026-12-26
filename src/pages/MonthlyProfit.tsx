@@ -102,6 +102,12 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
   );
   const storeValues = { days: store.businessDays, avgSpend: store.avgSpend, rent: store.monthlyRent, labor: store.monthlyLabor, deliveryShare: store.deliveryShare };
 
+  // PDF에는 화면 아래의 비용 구성비와 시뮬레이션 비교도 담는다
+  const pdfExtra = () => [
+    ...(a.total > 0 ? [{ heading: '비용 구성비', rows: costItems.filter((c) => pnl.costs[c.id] > 0).sort((x, y) => pnl.costs[y.id] - pnl.costs[x.id]).map((c) => [c.label, `${((pnl.costs[c.id] / a.total) * 100).toFixed(1)}%, ${formatValue(pnl.costs[c.id])}`]) }] : []),
+    ...(changed ? [{ heading: '매출 시뮬레이션', head: ['구분(원)', '변경 전', '변경 후', '차이'], rows: compare.map(([label, x, y]) => [String(label), formatValue(x, 'number'), formatValue(Math.round(y), 'number'), `${y > x ? '+' : ''}${formatValue(Math.round(y - x), 'number')}`]) }] : []),
+  ];
+
   return (
     <>
       <CalcTitle meta={meta} />
@@ -134,7 +140,7 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
           <p className="notice" role="status">{notice}</p>
         </form>
         <div ref={resultRef} className="result-col">
-          {output ? <ResultPanel title={meta.name} output={output} /> : <p className="card empty">월매출과 영업일수를 입력하면 결과가 바로 표시됩니다. ‘결과 저장’을 누르면 계산기록에 남습니다.</p>}
+          {output ? <ResultPanel title={meta.name} output={output} extra={pdfExtra()} /> : <p className="card empty">월매출과 영업일수를 입력하면 결과가 바로 표시됩니다. ‘결과 저장’을 누르면 계산기록에 남습니다.</p>}
           {output && a.total > 0 && (
             <section className="card">
               <h2>비용 구성비</h2>

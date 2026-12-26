@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { formatValue } from '../calc/format';
 import { calcMenu, newDraft, newId } from '../calc/recipe';
 import { SelectField, TextField } from '../components/LineEditor';
+import PdfButton from '../components/PdfButton';
 import { duplicateMenu, removeMenu, useMaterials, useMenus, usePreps } from '../lib/recipeStore';
 
 const money = (v: number | null) => (v === null ? '-' : formatValue(v));
@@ -39,6 +40,12 @@ export default function Menus() {
           </div>
           <SelectField id="f-sort" label="비교 정렬" value={sort} options={[{ value: 'recent', label: '최근 저장순' }, { value: 'price', label: '판매가격 높은순' }, { value: 'rate', label: '원가율 높은순' }, { value: 'contribution', label: '공헌이익 큰순' }]} onChange={setSort} />
         </div>
+      )}
+      {rows.length > 0 && (
+        <PdfButton doc={() => ({
+          title: '저장한 메뉴 원가 비교',
+          blocks: [{ head: ['메뉴', '판매가격', '원가', '원가율', '공헌이익'], rows: rows.map(({ d, r }) => [d.menuName, money(r.price), money(r.ok ? r.food : null), rate(r.rate), money(r.ok ? r.contribution : null)]), notes: ['저장한 메뉴를 현재 식재료 단가로 다시 계산한 값입니다.'] }],
+        })} />
       )}
       {rows.map(({ m, d, r }) => (
         <article className="card menu-card" key={m.id} aria-label={d.menuName}>

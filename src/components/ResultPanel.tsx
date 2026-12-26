@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { formatValue } from '../calc/format';
 import type { Output, Result } from '../calc/types';
 import { copyText, shareText } from '../platform';
+import type { PdfBlock, PdfDoc } from '../lib/pdf';
+import PdfButton from './PdfButton';
 
 const text = (x: Result) => formatValue(x.value, x.format, x.unit);
 const tone = (x: Result) => x.tone ?? (x.signed && typeof x.value === 'number' ? (x.value < 0 ? 'loss' : x.value > 0 ? 'gain' : '') : '');
@@ -12,7 +14,26 @@ export const summarize = (o: Output) => {
   return `${m.label} ${text(m)}`;
 };
 
-export default function ResultPanel({ title, output }: { title: string; output: Output }) {
+/** 화면의 결과를 그대로 PDF 문서로 옮긴다 */
+const pdfOf = (title: string, output: Output, extra: PdfBlock[]): PdfDoc => {
+  const main = output.results.find((x) => x.main) ?? output.results[0];
+  const rest = output.results.filter((x) => x !== main);
+  const groups = [...new Set(rest.map((x) => x.detail ?? x.section ?? ''))];
+  return {
+    title,
+    main: { label: main.label, value: text(main) },
+    blocks: [
+      ...groups.map((heading) => {
+        const list = rest.filter((x) => (x.detail ?? x.section ?? '') === heading);
+        return { heading: heading || undefined, rows: list.map((x) => [x.label, text(x)]), strong: list.flatMap((x, i) => (x.strong ? [i] : [])) };
+      }),
+      ...extra,
+      ...(output.insights.length ? [{ heading: '안내', notes: output.insights.map((t) => `- ${t.replace(/^⚠ /, '주의: ')}`) }] : []),
+    ],
+  };
+};
+
+export default function ResultPanel({ title, output, extra = [] }: { title: string; output: Output; extra?: PdfBlock[] }) {
   const [notice, setNotice] = useState('');
   const full = () => `[사장님 계산기] ${title}\n` + output.results.map((x) => `${x.label}: ${text(x)}`).join('\n');
   const flash = (m: string) => { setNotice(m); setTimeout(() => setNotice(''), 2500); };
@@ -39,6 +60,7 @@ export default function ResultPanel({ title, output }: { title: string; output: 
         </details>
       ))}
       {output.insights.length > 0 && <ul className="insights">{output.insights.map((t) => <li key={t}>{t}</li>)}</ul>}
+      <PdfButton doc={() => pdfOf(title, output, extra)} />
       <div className="actions">
         <button className="btn ghost" onClick={async () => flash((await copyText(full())) ? '결과를 복사했습니다.' : '복사하지 못했습니다.')}><Copy size={18} />결과 복사</button>
         <button className="btn ghost" onClick={async () => { const s = await shareText(full()); if (s !== 'shared') flash(s === 'copied' ? '결과를 복사했습니다.' : '공유하지 못했습니다.'); }}><Share2 size={18} />공유</button>

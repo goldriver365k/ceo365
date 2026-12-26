@@ -7,6 +7,7 @@ import { costError, costIds, costsOf } from '../lib/costForm';
 import { getStore, read, write } from '../lib/storage';
 import { numberError } from '../pages/useCustomForm';
 import CostFields from './CostFields';
+import PdfButton from './PdfButton';
 
 type Saved = { month: string; form: StatementForm };
 const none: Record<string, Saved> = {};
@@ -133,6 +134,27 @@ export default function HomeStatement() {
       <p className="home-spend">매장 인건비(월) <b>{effective.form.labor ? `${effective.form.labor}원` : '-'}</b></p>
       {effective.staff && effective.staff.total > 0 && (
         <p className="muted">점주 {won(effective.staff.owner)}원, 정규직 {won(effective.staff.ft)}원, 아르바이트 {won(effective.staff.pt)}원, 4대보험·퇴직금 {won(effective.staff.burden)}원</p>
+      )}
+      {s && (
+        <PdfButton doc={() => ({
+          title: `우리 매장 ${period && period.days < period.monthDays ? '한 달 예상 ' : ''}손익계산서`,
+          main: { label: `월 예상 ${s.month.profit < 0 ? '영업손실' : '영업이익'}`, value: `${won(s.month.profit)}원` },
+          blocks: [
+            { rows: [['입력 기간', `${form.start} ~ ${form.end} (${period!.days}일)`], ['월 영업일수', `${form.days}일`], ...(s.receipts !== null ? [['월 예상 고객', `${won(s.receipts)}건`], ['객단가(부가세 제외)', `${won(s.avgSpend!)}원`]] : []), ...(s.bep !== null && s.month.fixed > 0 ? [['손익분기 월매출', `${won(s.bep)}원`]] : [])] },
+            {
+              heading: '손익계산서', head: ['구분(원)', '입력 기간', '월 예상', '비율'],
+              rows: [
+                ['매출', s.actual.sales, s.month.sales] as const,
+                ...s.variable.filter((x) => x.month).map((x) => [x.label, x.period, x.month] as const),
+                ['변동비 합계', s.actual.variable, s.month.variable] as const,
+                ['매출총이익', s.actual.gross, s.month.gross] as const,
+                ...s.fixed.filter((x) => x.month).map((x) => [x.label, x.period, x.month] as const),
+                ['영업이익', s.actual.profit, s.month.profit] as const,
+              ].map(([label, a, b]) => [label, won(a), won(b), percent(b, s.month.sales)]),
+              notes: ['매출은 부가세를 뺀 금액입니다. 입력하지 않은 비용은 0원이며, 소득세·대출 원금은 빼기 전 금액입니다.'],
+            },
+          ],
+        })} />
       )}
       {s && (
         <div className="costbar livebar">
