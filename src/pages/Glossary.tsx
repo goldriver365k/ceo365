@@ -16,14 +16,15 @@ export default function Glossary() {
       <div className="field">
         <label htmlFor="term-search">용어 찾기</label>
         <input id="term-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="객단가, 고정비, 부가세…" />
-        <small role="status">{found.length}개 용어</small>
+        <small role="status">{found.length}개 용어 · 용어를 누르면 설명이 나옵니다.</small>
       </div>
       {found.length === 0 ? <p className="card empty">"{q}"에 해당하는 용어가 없습니다.</p> : (
-        <dl className="card glossary">
+        <div className="card glossary">
           {found.map(([term, desc]) => (
-            <div key={term}><dt>{term}</dt><dd>{desc}</dd></div>
+            // 찾는 중에는 설명을 펼쳐 보여 준다
+            <details key={term} open={key ? true : undefined}><summary>{term}</summary><p>{desc}</p></details>
           ))}
-        </dl>
+        </div>
       )}
     </>
   );

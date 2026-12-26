@@ -254,11 +254,14 @@ check(await page.getByLabel('기간 매출').inputValue() === '30,000,000', '손
 // 용어설명
 await page.goto(`${base}/`);
 await page.getByRole('link', { name: '용어설명 (가나다 순)' }).click();
-await page.locator('.glossary dt').first().waitFor();
-const terms = await page.locator('.glossary dt').allInnerTexts();
+await page.locator('.glossary summary').first().waitFor();
+const terms = await page.locator('.glossary summary').allInnerTexts();
 check(terms.length > 70 && terms[0] === '가맹비' && terms.at(-1) === '4대보험', `용어 순서 ${terms[0]} ${terms.at(-1)}`);
+await page.getByText('가맹비', { exact: true }).click();
+check(await page.getByText('프랜차이즈에 가입할 때 본부에 내는 돈.').isVisible(), '용어를 누르면 설명');
 await page.getByLabel('용어 찾기').fill('부가세');
-check((await page.locator('.glossary dt').allInnerTexts()).includes('부가가치세'), '용어 찾기');
+check(await page.locator('.glossary details p').first().isVisible(), '찾으면 설명 펼침');
+check((await page.locator('.glossary summary').allInnerTexts()).includes('부가가치세'), '용어 찾기');
 await page.getByLabel('용어 찾기').fill('zzz');
 check(await page.locator('.glossary').count() === 0, '용어 없음');
 // PWA
