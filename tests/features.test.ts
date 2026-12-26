@@ -3,7 +3,7 @@ import { analyzePnl, noChange, simulate, type Pnl } from '../src/calc/pnl';
 import { search } from '../src/lib/search';
 
 describe('매장 손익', () => {
-  const p: Pnl = { sales: 20_000_000, days: 25, avgSpend: 10_000, costs: { food: 7_000_000, labor: 6_000_000, rent: 2_000_000, utility: 500_000, card: 200_000, delivery: 800_000, ads: 0, royalty: 0, depreciation: 500_000, other: 0 } };
+  const p: Pnl = { sales: 20_000_000, days: 25, avgSpend: 10_000, costs: { food: 7_000_000, labor: 6_000_000, rent: 2_000_000, mgmt: 0, rentFee: 0, utility: 500_000, card: 200_000, delivery: 800_000, ads: 0, royalty: 0, depreciation: 500_000, other: 0 } };
   it('영업이익과 손익분기', () => {
     const a = analyzePnl(p);
     expect(a.profit).toBe(3_000_000);

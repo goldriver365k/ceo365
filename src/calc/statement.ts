@@ -1,14 +1,10 @@
 // 첫 화면의 이번 달 손익계산서. 기간 실적을 입력하면 한 달 예상치로 바꾼다
+import { costsOf } from '../lib/costForm';
 import { parseNumber } from './format';
+import { parseItems } from './items';
 
 /** 기간 동안의 금액을 넣는 칸(매출에 따라 변하는 값) */
 export const variableLines = [['food', '식재료비'], ['card', '카드 수수료'], ['delivery', '배달 수수료'], ['royalty', '로열티']] as const;
-/** 한 달 금액을 넣는 칸(고정비) */
-export const fixedLines = [
-  ['rent', '임대료'], ['mgmt', '관리비'], ['labor', '인건비'], ['electric', '전기요금'], ['water', '수도요금'], ['gas', '가스요금'],
-  ['waste', '음식물쓰레기 처리비'], ['internet', '인터넷요금'], ['ads', '광고비'], ['depreciation', '감가상각비'], ['other', '기타 고정비'],
-] as const;
-
 export type StatementForm = Record<string, string> & { start: string; end: string; days: string };
 
 const DAY = 86_400_000;
@@ -33,9 +29,20 @@ export const statement = (form: StatementForm) => {
   if (!period || !(sales > 0)) return null;
   // 한 달 예상 = 기간 값 × (그 달 일수 ÷ 입력 일수)
   const factor = period.monthDays / period.days;
-  const line = ([id, label]: readonly [string, string], monthly: boolean) => ({ id, label, period: monthly ? n(id) / factor : n(id), month: monthly ? n(id) : n(id) * factor });
-  const variable = variableLines.map((l) => line(l, false));
-  const fixed = fixedLines.map((l) => line(l, true));
+  const monthSales = sales * factor;
+  const costs = costsOf(form);
+  const variable = [
+    ...variableLines.map(([id, label]) => ({ id: id as string, label: label as string, period: n(id), month: n(id) * factor })),
+    // 수수료 방식 임대료는 매출에 비례하는 변동비
+    { id: 'rentFee', label: '임대 수수료', period: (sales * costs.rentRate) / 100, month: (monthSales * costs.rentRate) / 100 },
+  ];
+  const monthly = (id: string, label: string, month: number) => ({ id, label, period: month / factor, month });
+  const fixed = [
+    monthly('rent', '임대료', costs.rent), monthly('mgmt', '관리비', costs.mgmt),
+    ...([['electric', '전기요금'], ['water', '수도요금'], ['gas', '가스요금'], ['waste', '음식물쓰레기 처리비'], ['internet', '인터넷요금']] as const).map(([id, label]) => monthly(id, label, n(id))),
+    ...parseItems(form.extras).map((x, i) => monthly(`extra${i}`, x.name || '추가 항목', parseNumber(x.amount) || 0)),
+    monthly('labor', '인건비', costs.labor),
+  ];
   const sum = (list: { period: number; month: number }[], k: 'period' | 'month') => list.reduce((s, x) => s + x[k], 0);
   const total = (k: 'period' | 'month') => {
     const revenue = k === 'period' ? sales : sales * factor;

@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { addCommas, parseNumber } from '../calc/format';
-import { fixedLines, periodOf, statement, supplyOf, variableLines, type StatementForm } from '../calc/statement';
-import { getShared, saveStatement, staffIds } from '../lib/shared';
-import { validateField, visibleFields } from '../calc/run';
-import { laborFields, staffOf } from '../calculators/profit';
-import { defaultYear, standards } from '../data/standards';
-import FieldInput from './Fields';
+import { periodOf, statement, supplyOf, variableLines, type StatementForm } from '../calc/statement';
+import { legacyCosts } from '../calc/legacyCosts';
+import { getShared, saveStatement } from '../lib/shared';
+import { costError, costIds, costsOf } from '../lib/costForm';
 import { getStore, read, write } from '../lib/storage';
 import { numberError } from '../pages/useCustomForm';
+import CostFields from './CostFields';
 
 type Saved = { month: string; form: StatementForm };
 const none: Record<string, Saved> = {};
@@ -16,33 +15,29 @@ const percent = (part: number, whole: number) => `${((part / whole) * 100).toFix
 const two = (n: number) => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 
-/** 새 달이 되면 고정비·영업일수는 두고 기간·매출·변동비를 비운다 */
+/** 새 달이 되면 고정비·영업일수는 두고 기간·매출·변동비를 비운다. 고정비·인건비는 계산기와 같은 자료를 쓴다 */
 const startForm = (): StatementForm => {
   const now = today(), month = now.slice(0, 7);
   const saved = read('home', none)[getStore().id];
-  // 인건비 방식: 이전에 금액을 넣었으면 직접 입력, 아니면 직원 정보로 계산
-  const withVat = (form: StatementForm): StatementForm => (form.vat ? form : ({ ...form, vat: form.sales ? 'excl' : 'incl' } as StatementForm));
-  const withLabor = (input: StatementForm): StatementForm => {
-    const form = withVat(input);
-    if (form.laborMode) return form;
-    if (form.labor) return { ...form, laborMode: 'direct' };
-    const shared = getShared();
-    return { ...Object.fromEntries(staffIds.map((id) => [id, shared[id] ?? ''])), ...form, laborMode: 'calc' } as StatementForm;
-  };
-  if (saved?.month === month) return withLabor(saved.form);
-  const keep = Object.fromEntries([...fixedLines.map(([id]) => id), 'laborMode', 'vat', ...staffIds].map((id) => [id, saved?.form[id] ?? '']));
-  return withLabor({ ...keep, start: `${month}-01`, end: now, days: saved?.form.days || getShared().days || getStore().businessDays || '26' } as StatementForm);
+  const old = legacyCosts(saved?.form ?? {});
+  const kept: Record<string, string> = saved?.month === month ? old : Object.fromEntries(['vat', 'days', ...costIds].map((id) => [id, old[id] ?? '']));
+  const shared = getShared();
+  const fromShared = costIds.some((id) => shared[id]) ? Object.fromEntries(costIds.map((id) => [id, shared[id] ?? ''])) : {};
+  const form: Record<string, string> & { start?: string } = { start: `${month}-01`, end: now, ...kept, ...fromShared };
+  return {
+    ...form,
+    days: shared.days || form.days || getStore().businessDays || '26',
+    // 예전에 넣은 매출·인건비 금액은 그대로 계산한다
+    vat: form.vat || (form.sales ? 'excl' : 'incl'),
+    rentType: form.rentType || 'fixed',
+    laborMode: form.laborMode || (form.labor ? 'direct' : 'calc'),
+  } as unknown as StatementForm;
 };
 
-// 예시 숫자는 입력값으로 보일 수 있어 첫 화면에서는 비운다
-const staffFields = { fields: laborFields().map((f) => ({ ...f, group: undefined, storeKey: undefined, example: '' })) };
-const staffError = (form: StatementForm) => visibleFields(staffFields as never, form).some((f) => f.id !== 'labor' && f.type !== 'select' && validateField(f, form[f.id] ?? ''));
 /** 직원 정보로 계산하는 방식이면 계산한 금액을 인건비 칸에 넣는다 */
 const withStaffCost = (form: StatementForm) => {
   if (form.laborMode !== 'calc') return { form, staff: null };
-  const n = (id: string) => parseNumber(form[id] ?? '') || 0;
-  const year = defaultYear(new Date(form.start || today()));
-  const staff = staffError(form) ? null : staffOf({ n, s: (id) => form[id] ?? '' }, standards[year]);
+  const { staff } = costsOf(form);
   return { form: { ...form, labor: staff && staff.total ? won(staff.total) : '' } as StatementForm, staff };
 };
 
@@ -51,18 +46,18 @@ export default function HomeStatement() {
   const [failed, setFailed] = useState(false);
   const errorOf = (k: string) => numberError(form[k] ?? '', k === 'days' ? { max: 31 } : {});
   const period = periodOf(form.start, form.end);
-  const keys = ['sales', 'receipts', 'days', ...variableLines.map((l) => l[0]), ...fixedLines.map((l) => l[0])];
+  const keys = ['sales', 'receipts', 'days', ...variableLines.map((l) => l[0])];
+  const validate = (f: StatementForm) => keys.every((k) => !numberError(f[k] ?? '', k === 'days' ? { max: 31 } : {})) && !costError(f);
   const effective = withStaffCost(form);
-  const s = keys.every((k) => !errorOf(k)) && !(form.laborMode === 'calc' && staffError(form)) ? statement(effective.form) : null;
+  const s = validate(form) ? statement(form) : null;
 
   const set = (id: string, value: string) => {
     const next: StatementForm = { ...form, [id]: value };
     setForm(next);
     const ok = write('home', { ...read('home', none), [getStore().id]: { month: today().slice(0, 7), form: next } });
     // 오류가 없으면 바로 모든 계산기에 반영한다
-    const valid = keys.every((k) => !numberError(next[k] ?? '', k === 'days' ? { max: 31 } : {})) && !(next.laborMode === 'calc' && staffError(next));
-    const after = withStaffCost(next).form;
-    setFailed(valid ? !(saveStatement(effective.form, after, statement(after)) && ok) : !ok);
+    const valid = validate(next);
+    setFailed(valid ? !(saveStatement(effective.form, withStaffCost(next).form, statement(next)) && ok) : !ok);
   };
 
   const input = (id: string, label: string, unit: string, hint?: string) => (
@@ -108,12 +103,8 @@ export default function HomeStatement() {
       <h3 className="group-title">변동비 (기간 동안 쓴 금액)</h3>
       {variableLines.map(([id, label]) => input(id, label, '원', sales > 0 && form[id] && !errorOf(id) ? `매출의 ${percent(parseNumber(form[id]) ?? 0, supply)}` : undefined))}
       <p className="home-spend">변동비율 <b>{sales > 0 ? percent(variableLines.reduce((sum, [id]) => sum + (parseNumber(form[id] ?? '') || 0), 0), supply) : '-'}</b></p>
-      <h3 className="group-title">고정비 (한 달 금액)</h3>
-      {fixedLines.filter(([id]) => id !== 'labor').map(([id, label]) => input(id, label, '원'))}
-      <h3 className="group-title">인건비 (매장 총인건비)</h3>
-      {visibleFields(staffFields as never, form).map((f) => (
-        <FieldInput key={f.id} field={f} value={form[f.id] ?? ''} error={form[f.id] ? validateField(f, form[f.id]) : null} onChange={(v) => set(f.id, v)} />
-      ))}
+      <p className="muted">아래 고정비·인건비는 한 달 금액이며 손익분기점 계산기와 같은 칸입니다.</p>
+      <CostFields raw={form} onChange={set} />
       <p className="home-spend">매장 총인건비(월) <b>{effective.form.labor ? `${effective.form.labor}원` : '-'}</b></p>
       {effective.staff && effective.staff.total > 0 && (
         <p className="muted">점주 {won(effective.staff.owner)}원 · 정규직 {won(effective.staff.ft)}원 · 아르바이트 {won(effective.staff.pt)}원 · 4대보험·퇴직금 {won(effective.staff.burden)}원</p>

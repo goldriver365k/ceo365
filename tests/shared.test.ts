@@ -1,3 +1,6 @@
+import { initialRaw, runCalculator } from '../src/calc/run';
+import { definitions } from '../src/calculators';
+import { defaultYear, standards } from '../src/data/standards';
 import { describe, expect, it } from 'vitest';
 import { statement, type StatementForm } from '../src/calc/statement';
 import { fill, merge, mergeStatement } from '../src/lib/shared';
@@ -7,19 +10,19 @@ const be = { rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '4
 describe('계산기 간 자료 공유', () => {
   const pool = merge({}, 'break-even', be, Object.keys(be), { labor: 9_000_000, avgSpend: 12_000 });
   it('손익분기점 → 월 예상 순이익: 항목을 합쳐 채운다', () => {
-    expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '31,200,000', days: '26', avgSpend: '12,000', labor: '9,000,000', rent: '2,200,000', utility: '700,000', other: '200,000' });
+    expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '31,200,000', days: '26', avgSpend: '12,000', labor: '9,000,000', rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '400,000', waste: '50,000' });
   });
   it('손익분기점 → 목표 매출: 입력 방식까지 그대로', () => {
     expect(fill(pool, 'target-sales')).toMatchObject({ laborMode: 'calc', ftCount: '1', variable: '40', mgmt: '200,000', spendMode: 'period' });
   });
-  it('월 예상 순이익 → 손익분기점: 같은 합계면 항목 유지, 다르면 합계로 교체', () => {
-    const same = merge(pool, 'monthly-profit', { rent: '2,200,000', utility: '700,000', other: '200,000' }, []);
-    expect(fill(same, 'break-even')).toMatchObject({ rent: '2,000,000', mgmt: '200,000', electric: '400,000', waste: '50,000' });
-    const changed = fill(merge(pool, 'monthly-profit', { rent: '3,000,000', utility: '900,000', ads: '300,000', labor: '8,000,000' }, []), 'break-even');
-    expect(changed).toMatchObject({ rent: '3,000,000', labor: '8,000,000', laborMode: 'direct', electric: '' });
-    expect(changed.mgmt).toBeUndefined();
-    expect(changed.extras).toContain('광고비');
-    expect(changed.extras).toContain('900,000');
+  it('월 예상 순이익 → 손익분기점: 같은 칸이라 그대로 반영하고 지운 값은 지운다', () => {
+    const raw = { rentType: 'rate', rentRate: '8', mgmt: '', laborMode: 'direct', labor: '8,000,000' };
+    const next = fill(merge(pool, 'monthly-profit', raw, Object.keys(raw)), 'break-even');
+    expect(next).toMatchObject({ rentType: 'rate', rentRate: '8', labor: '8,000,000', laborMode: 'direct', electric: '400,000' });
+    expect(next.mgmt).toBeUndefined();
+  });
+  it('예전에 합계로 저장한 유틸리티는 추가 항목으로 보여 준다', () => {
+    expect(fill({ utility: '900,000' }, 'break-even').extras).toContain('900,000');
   });
   it('빈 공유 자료는 아무 칸도 채우지 않고, 뜻이 다른 칸은 섞지 않는다', () => {
     expect(fill({}, 'break-even')).toEqual({});
@@ -49,7 +52,7 @@ describe('첫 화면 손익계산서', () => {
   });
   it('모든 계산기에 반영하고, 지운 값은 함께 지운다', () => {
     const pool = mergeStatement({}, form, form, st);
-    expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '30,000,000', days: '26', avgSpend: '12,500', food: '10,500,000', labor: '8,000,000', rent: '2,200,000' });
+    expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '30,000,000', days: '26', avgSpend: '12,500', food: '10,500,000', labor: '8,000,000', rent: '2,000,000', mgmt: '200,000' });
     expect(fill(pool, 'break-even')).toMatchObject({ periodSales: '30,000,000', receipts: '2,400', spendMode: 'period', variable: '35', laborMode: 'direct', mgmt: '200,000' });
     expect(fill(pool, 'average-spend')).toEqual({ sales: '30,000,000', receipts: '2,400' });
     expect(fill(pool, 'working-capital')).toEqual({ fixed: '10,200,000', variable: '35' });
@@ -63,5 +66,17 @@ describe('첫 화면 손익계산서', () => {
     const pool = mergeStatement({}, staff, staff, statement(staff));
     expect(fill(pool, 'break-even')).toMatchObject({ laborMode: 'calc', ftCount: '2', ftPay: '2,500,000' });
     expect(fill(pool, 'monthly-profit').labor).toBe('7,000,000');
+  });
+  it('손익계산서와 손익분기점의 계산식이 같다 (수수료 방식 임대료 포함)', () => {
+    const raw = { start: '2026-11-01', end: '2026-11-30', days: '26', sales: '30,000,000', receipts: '2,500', food: '10,500,000', rentType: 'rate', rentRate: '10', mgmt: '200,000', electric: '400,000', waste: '50,000', extras: '[{"name":"보험료","amount":"100,000"}]', laborMode: 'calc', ownerHours: '10', ftCount: '1', ftPay: '2,700,000', ptCount: '2', ptHours: '5', ptDays: '5' } as StatementForm;
+    const st = statement(raw)!;
+    const pool = mergeStatement({}, raw, raw, st);
+    const calc = definitions['break-even'];
+    const res = runCalculator(calc, { ...initialRaw(calc), ...fill(pool, 'break-even') }, { std: standards[defaultYear()] });
+    if (res.status !== 'ok') throw new Error(JSON.stringify(res));
+    const value = (label: string) => res.output.results.find((x) => x.label === label)!.value as number;
+    expect(value('월 고정비 합계')).toBeCloseTo(st.month.fixed);
+    expect(value('인건비')).toBeCloseTo(st.fixed.find((x) => x.id === 'labor')!.month);
+    expect(value('손익분기 월매출')).toBeCloseTo(st.bep!);
   });
 });

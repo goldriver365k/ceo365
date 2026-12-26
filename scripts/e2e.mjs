@@ -86,7 +86,7 @@ await page.getByLabel('평균 객단가').fill('11000');
 await page.getByRole('button', { name: '저장' }).click();
 await page.goto(`${base}/calculators/monthly-profit`);
 await page.getByRole('button', { name: '내 매장 정보 불러오기' }).click();
-check(await page.getByLabel('임대료', { exact: false }).first().inputValue() === '2,500,000', '매장 정보 불러오기');
+check(await page.getByLabel('월 임대료').inputValue() === '2,500,000', '매장 정보 불러오기');
 await page.getByRole('button', { name: '예시 입력' }).click();
 await page.getByRole('button', { name: '매출 10% 증가' }).click();
 check(await page.locator('table tbody tr').count() === 3, '시뮬레이션 비교표');
@@ -208,18 +208,27 @@ await page.goto(`${base}/calculators/break-even`);
 await page.getByRole('button', { name: '예시 입력' }).click();
 await page.getByRole('button', { name: '결과 저장' }).click();
 await page.goto(`${base}/calculators/monthly-profit`);
-check(await page.getByLabel('월매출').inputValue() === '31,200,000' && await page.getByLabel('전기·가스·수도').inputValue() === '700,000' && await page.locator('.shared-note').count() === 1, '자료 공유');
+check(await page.getByLabel('월매출').inputValue() === '31,200,000' && await page.getByLabel('전기요금').inputValue() === '400,000' && await page.getByLabel('임대료 방식').count() === 1 && await page.locator('.shared-note').count() === 1, '자료 공유');
 await page.getByRole('button', { name: '가져온 값 지우고 다시 입력' }).click();
 check(await page.getByLabel('월매출').inputValue() === '' && await page.locator('.shared-note').count() === 0, '다시 입력');
-// 첫 화면 손익계산서
+// 손익계산서는 손익분기점에 저장한 고정비를 그대로 보여 준다
 await page.goto(`${base}/`);
+check(await page.getByLabel('전기요금').inputValue() === '400,000' && await page.getByLabel('임대료 방식').count() === 1, '손익분기점 고정비 연동');
+// 첫 화면 손익계산서 (저장값 없이 시작)
+await page.evaluate(() => localStorage.clear());
+await page.reload();
 await page.getByLabel('시작일').fill('2026-11-01');
 await page.getByLabel('마지막 날').fill('2026-11-10');
 await page.getByLabel('매출 금액 기준').selectOption('excl');
 await page.getByLabel('기간 매출').fill('10000000');
 await page.getByLabel('고객수(영수증 발행 수)').fill('800');
-await page.getByLabel('임대료', { exact: true }).fill('2000000');
+await page.getByLabel('월 임대료').fill('2000000');
 check((await page.locator('.statement').innerText()).includes('28,000,000원'), '월 예상 손익');
+// 손익분기점과 같은 임대료 칸: 수수료 방식
+await page.getByLabel('임대료 방식').selectOption('rate');
+await page.getByLabel('임대 수수료율').fill('10');
+check((await page.locator('.statement').innerText()).includes('27,000,000원'), '수수료 임대료');
+await page.getByLabel('임대료 방식').selectOption('fixed');
 await page.getByLabel('매출 금액 기준').selectOption('incl');
 check((await page.locator('.statement').innerText()).includes('27,272,727'), '부가세 포함 매출');
 await page.getByLabel('매출 금액 기준').selectOption('excl');
@@ -241,6 +250,7 @@ check(await page.getByLabel('기간 매출').inputValue() === '30,000,000', '손
 // 용어설명
 await page.goto(`${base}/`);
 await page.getByRole('link', { name: '용어설명 (가나다 순)' }).click();
+await page.locator('.glossary dt').first().waitFor();
 const terms = await page.locator('.glossary dt').allInnerTexts();
 check(terms.length > 70 && terms[0] === '가맹비' && terms.at(-1) === '4대보험', `용어 순서 ${terms[0]} ${terms.at(-1)}`);
 await page.getByLabel('용어 찾기').fill('부가세');

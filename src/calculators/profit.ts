@@ -67,15 +67,21 @@ export const laborFields = (): Field[] => {
   const all = fixedFields();
   return all.slice(all.findIndex((f) => f.id === 'laborMode'));
 };
-const fixedCosts = (v: Values, std: YearStandard) => {
+/** 고정비·인건비 입력 칸. 손익계산서·손익분기점·목표 매출·월 순이익이 같은 칸을 쓴다 */
+export const costFields = fixedFields;
+/** 고정비 계산식. 네 화면이 같은 식을 쓴다. 수수료 방식 임대료는 매출 비율(rentRate)로 돌려준다 */
+export const costParts = (v: Pick<Values, 'n' | 's'>, std: YearStandard) => {
   const byRate = v.s('rentType') === 'rate';
-  const rent = byRate ? 0 : v.n('rent'), rentRate = byRate ? v.n('rentRate') : 0;
-  const rentCost = rent + v.n('mgmt');
+  const rent = byRate ? 0 : v.n('rent'), rentRate = byRate ? v.n('rentRate') : 0, mgmt = v.n('mgmt');
   const utility = ['electric', 'water', 'gas', 'waste', 'internet'].reduce((s, k) => s + v.n(k), 0);
   const extra = sumItems(v.s('extras'));
   const staff = v.s('laborMode') === 'calc' ? staffOf(v, std) : null;
   const labor = staff ? staff.total : v.n('labor');
-  const total = rentCost + utility + extra + labor;
+  return { byRate, rent, rentRate, mgmt, utility, extra, staff, labor, total: rent + mgmt + utility + extra + labor };
+};
+const fixedCosts = (v: Values, std: YearStandard) => {
+  const { byRate, rent, rentRate, mgmt, utility, extra, staff, labor, total } = costParts(v, std);
+  const rentCost = rent + mgmt;
   const rows = [r('월 고정비 합계', total), r(byRate ? '관리비' : '임대료·관리비', rentCost), r('유틸리티', utility), r('추가 항목', extra), r('인건비', labor)];
   const warnings: string[] = [];
   if (staff) {

@@ -4,13 +4,15 @@ export const costItems = [
   { id: 'food', label: '식재료비', variable: true },
   { id: 'labor', label: '인건비', variable: false },
   { id: 'rent', label: '임대료', variable: false },
-  { id: 'utility', label: '전기·가스·수도', variable: false },
+  { id: 'mgmt', label: '관리비', variable: false },
+  { id: 'rentFee', label: '임대 수수료', variable: true },
+  { id: 'utility', label: '유틸리티', variable: false },
   { id: 'card', label: '카드 수수료', variable: true },
   { id: 'delivery', label: '배달 수수료', variable: true },
   { id: 'ads', label: '광고비', variable: false },
   { id: 'royalty', label: '로열티', variable: true },
   { id: 'depreciation', label: '감가상각비', variable: false },
-  { id: 'other', label: '기타 운영비', variable: false },
+  { id: 'other', label: '추가 항목', variable: false },
 ] as const;
 
 export type CostId = (typeof costItems)[number]['id'];
@@ -50,8 +52,9 @@ export const simulate = (p: Pnl, s: Scenario): Pnl => {
   c.card = p.costs.card * revenue;
   c.delivery = p.costs.delivery * revenue;
   c.royalty = p.costs.royalty * revenue;
+  c.rentFee = p.costs.rentFee * revenue;
   c.labor = p.costs.labor * (1 + s.laborUpPct / 100);
-  if (s.newRent !== null) c.rent = s.newRent;
+  if (s.newRent !== null) { c.rent = s.newRent; c.rentFee = 0; }
   if (s.deliveryShare && s.newDeliveryShare !== null) c.delivery *= s.newDeliveryShare / s.deliveryShare;
   return { ...p, sales, avgSpend: p.avgSpend * price, costs: c };
 };
