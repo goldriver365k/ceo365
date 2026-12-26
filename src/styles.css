@@ -376,7 +376,8 @@ dl div.strong { border-top-color: var(--field-line); }
 .body em { font-weight: 700; color: var(--muted); }
 .top-card .body strong { color: var(--text); font-size: 1.05rem; }
 .top-card:hover, .tile:hover, .list li:hover { box-shadow: var(--shadow-lift); }
-.tile { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 12px; min-height: 64px; text-align: left; border-width: 1px; font-size: .9375rem; line-height: 1.35; }
+.tile { align-items: flex-start; justify-content: flex-start; gap: 10px; padding: 16px 14px; text-align: left; border-width: 1px; font-size: .9375rem; line-height: 1.4; }
+.tile small { margin-top: -6px; font-size: .8125rem; font-weight: 500; line-height: 1.5; color: var(--muted); }
 .list li { border-width: 1px; }
 @media (max-width: 719px) { .categories { gap: 8px; } }
 

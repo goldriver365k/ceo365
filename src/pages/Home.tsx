@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Faq from '../components/Faq';
 import CategoryIcon from '../components/Icon';
 import HomeStatement from '../components/HomeStatement';
-import { calculators, categories, popularSlugs } from '../data/catalog';
+import { calculators, categories, popularSlugs, supportPages } from '../data/catalog';
 import { search } from '../lib/search';
 import { useHistory } from '../lib/storage';
 import { toneOf } from '../lib/tone';
@@ -12,6 +12,8 @@ import { toneOf } from '../lib/tone';
 /** 카드에 쓰는 짧은 이름: 목록 이름에서 '계산기'만 뺀 것 (모든 화면에서 같은 이름) */
 const shortName = (name: string) => name.replace(/ ?계산기$/, '');
 const RECENT_MAX = 4;
+/** 분야 카드 설명: 그 분야에 실제로 있는 화면 이름 두 개 */
+const examplesOf = (id: string) => (id === 'support' ? supportPages.map((s) => s.name) : calculators.filter((c) => c.category === id).map((c) => shortName(c.name))).slice(0, 2).join(', ');
 
 export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const [q, setQ] = useState('');
@@ -71,7 +73,8 @@ export default function Home() {
         {categories.map((c) => (
           <Link key={c.id} to={`/category/${c.id}`} className={`tile ${toneOf(c.id)}`}>
             <span className="ico"><CategoryIcon name={c.icon} size={26} /></span>
-            <span>{c.name}</span>
+            <span className="tile-name">{c.name}</span>
+            <small>{examplesOf(c.id)}</small>
           </Link>
         ))}
       </div>
