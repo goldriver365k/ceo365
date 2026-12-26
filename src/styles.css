@@ -283,3 +283,5 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .glossary details p b { color: var(--text); }
 .glossary .term-example { padding: 10px 12px; border-radius: 10px; background: var(--bg); color: var(--text); white-space: pre-line; }
 .glossary .term-example span { display: block; margin-bottom: 4px; font-size: .8rem; font-weight: 800; color: var(--primary); }
+.glossary .term-basis { font-size: .85rem; color: var(--muted); }
+.glossary .term-basis ul { margin: 0 0 8px; padding-left: 18px; }
