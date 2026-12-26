@@ -2,6 +2,7 @@ import { breakEvenSales, ceil, pct } from '../calc/common';
 import { staffCost } from '../calc/staff';
 import type { YearStandard } from '../data/standards';
 import { CalcError, type Calculator, type Field, type Raw, type Values } from '../calc/types';
+import { parseNumber } from '../calc/format';
 import { averagePrice, sumItems } from '../calc/items';
 import { main, num, pc, r, rn, rp, select, w, won } from './fields';
 
@@ -11,15 +12,15 @@ const variable = () => pc('variable', '변동비율(식재료·수수료 등)', 
 
 const byStaff = (raw: Raw) => raw.laborMode === 'calc';
 const direct = (raw: Raw) => raw.laborMode !== 'calc';
-const byMenu = (raw: Raw) => raw.spendMode === 'menu';
-/** 평균 객단가: 메뉴 금액으로 계산하거나 직접 입력 */
+const byPeriod = (raw: Raw) => raw.spendMode === 'period';
+/** 평균 객단가: 기간 매출 ÷ 영수증 발행 수, 또는 직접 입력 */
 const spendFields = (optional = false): Field[] => [
-  select('spendMode', '평균 객단가 입력 방식', [{ value: 'menu', label: '메뉴 금액으로 계산' }, { value: 'direct', label: '객단가 직접 입력' }]),
-  { ...spend({ optional }), showIf: (raw) => !byMenu(raw) },
-  { id: 'menus', label: '메뉴 추가', type: 'items', itemLabel: '메뉴', qtyLabel: '판매수량', optional, showIf: byMenu, example: JSON.stringify([{ name: '제육볶음', amount: '10,000', qty: '60' }, { name: '김치찌개', amount: '9,000', qty: '40' }]), help: '판매수량을 넣으면 많이 팔리는 메뉴를 더 크게 반영합니다. 비우면 같은 비중(1)입니다.' },
-  num('perPerson', '손님 1인당 주문 개수', '개', 1.25, { optional: true, positive: true, max: 100, showIf: byMenu, help: '비워두면 1개. 음료·추가 메뉴를 함께 주문하면 1보다 크게 넣으세요.' }),
+  select('spendMode', '평균 객단가 입력 방식', [{ value: 'period', label: '기간 매출 ÷ 영수증 수' }, { value: 'direct', label: '객단가 직접 입력' }]),
+  { ...spend({ optional }), showIf: (raw) => !byPeriod(raw) },
+  won('periodSales', '기간 매출', 31200000, { optional, positive: true, showIf: byPeriod, help: '예: 지난 한 달 매출(POS·카드 매출 합계)' }),
+  num('receipts', '영수증 발행 수(판매 건수)', '건', 2600, { optional, positive: true, showIf: byPeriod, help: '매출과 같은 기간의 건수' }),
 ];
-const spendOf = (v: Values) => (v.s('spendMode') === 'menu' ? averagePrice(v.s('menus')) * (v.n('perPerson') || 1) : v.n('spend'));
+const spendOf = (v: Values) => (v.s('spendMode') === 'period' ? (v.n('receipts') > 0 ? v.n('periodSales') / v.n('receipts') : 0) : v.n('spend'));
 const fixedFields = (): Field[] => [
   select('rentType', '임대료 방식', [{ value: 'fixed', label: '정액제(월 고정 금액)' }, { value: 'rate', label: '수수료(매출 비율)' }], { group: '1. 임대료' }),
   won('rent', '월 임대료', 2000000, { optional: true, storeKey: 'monthlyRent', showIf: (raw) => raw.rentType !== 'rate' }),
@@ -49,7 +50,8 @@ const fixedFields = (): Field[] => [
 // 이전 기록의 '월 고정비' 한 칸은 추가 항목으로 옮긴다
 const migrateFixed = ({ fixed, ...old }: Raw): Raw => {
   // 방식 선택이 없던 기록은 직접 입력으로 읽는다
-  const raw: Raw = { ...old, laborMode: old.laborMode || 'direct', spendMode: old.spendMode || 'direct' };
+  const menu: Raw = old.spendMode === 'menu' ? { spend: String(Math.round(averagePrice(old.menus) * (parseNumber(old.perPerson ?? '') || 1))), spendMode: 'direct' } : {};
+  const raw: Raw = { ...old, laborMode: old.laborMode || 'direct', spendMode: old.spendMode || 'direct', ...menu };
   return fixed && !raw.extras ? { ...raw, rent: '', mgmt: '', electric: '', water: '', gas: '', waste: '', internet: '', labor: raw.labor ?? '', extras: JSON.stringify([{ name: '이전 기록의 고정비', amount: fixed }]) } : raw;
 };
 const fixedCosts = (v: Values, std: YearStandard) => {
@@ -93,17 +95,17 @@ export const profitCalculators: Record<string, Calculator> = {
       const { byRate, rentRate, total, rows, warnings } = fixedCosts(v, std);
       const bep = breakEvenSales(total, v.n('variable') + rentRate);
       const daily = bep / v.n('days'), avg = spendOf(v);
-      if (!(avg > 0)) throw new CalcError('평균 객단가를 계산할 수 없습니다. 메뉴 금액과 수량을 확인해 주세요.');
-      const customers = ceil(daily / avg);
+      if (!(avg > 0)) throw new CalcError('평균 객단가를 계산할 수 없습니다. 기간 매출과 영수증 발행 수를 확인해 주세요.');
+      const count = ceil(daily / avg);
       return {
         results: [
-          main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 고객 수', customers, '명'), r('평균 객단가', avg), ...rows,
+          main('손익분기 월매출', bep), r('손익분기 일매출', daily), rn('하루 필요 판매 건수', count, '건'), r('평균 객단가', avg), ...rows,
           ...(byRate ? [r('손익분기 매출의 임대 수수료', (bep * rentRate) / 100)] : []),
         ],
-        insights: [...warnings, `하루에 손님 ${customers}명, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'],
+        insights: [...warnings, `하루에 ${count}건, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'],
       };
     },
-    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(주휴 포함) + 사업주 4대보험·퇴직금(월급의 1/12)', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '하루 필요 고객 = 일매출 ÷ 객단가 (올림)', '메뉴로 계산: 객단가 = (메뉴 금액 × 판매수량의 합 ÷ 판매수량의 합) × 1인당 주문 개수'],
+    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(주휴 포함) + 사업주 4대보험·퇴직금(월급의 1/12)', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '객단가 = 기간 매출 ÷ 영수증 발행 수', '하루 필요 판매 건수 = 일매출 ÷ 객단가 (올림)'],
   },
   'target-sales': {
     usesYear: true,
@@ -119,7 +121,7 @@ export const profitCalculators: Record<string, Calculator> = {
       const daily = sales / v.n('days');
       const results = [main('목표 월매출', sales), r('목표 일매출', daily)];
       const avg = spendOf(v);
-      if (avg > 0) results.push(rn('하루 필요 고객 수', ceil(daily / avg), '명'), r('평균 객단가', avg));
+      if (avg > 0) results.push(rn('하루 필요 판매 건수', ceil(daily / avg), '건'), r('평균 객단가', avg));
       results.push(...rows);
       if (byRate) results.push(r('목표 매출의 임대 수수료', (sales * rentRate) / 100));
       return { results, insights: [...warnings, '목표 이익은 소득세를 내기 전 영업이익 기준입니다.'] };
@@ -137,13 +139,14 @@ export const profitCalculators: Record<string, Calculator> = {
     formula: ['하루 필요 고객 = 월 목표매출 ÷ 영업일수 ÷ 객단가 (올림)'],
   },
   'average-spend': {
-    fields: [won('sales', '기간 매출', 25000000), num('customers', '기간 고객 수', '명', 2100, { positive: true }), num('receipts', '결제(영수증) 건수', '건', 1300, { optional: true })],
+    fields: [won('sales', '기간 매출', 25000000), num('receipts', '영수증 발행 수(판매 건수)', '건', 1300, { positive: true }), num('customers', '기간 고객 수', '명', 2100, { optional: true })],
     compute: (v) => {
-      const results = [main('1인 객단가', v.n('sales') / v.n('customers'))];
-      if (v.n('receipts') > 0) results.push(r('결제 1건당 단가', v.n('sales') / v.n('receipts')), rn('건당 평균 인원', v.n('customers') / v.n('receipts'), '명'));
-      return { results, insights: ['객단가를 500원 올리면 매출이 ' + w(v.n('customers') * 500) + ' 늘어납니다(고객 수가 같을 때).'] };
+      const sales = v.n('sales'), receipts = v.n('receipts'), customers = v.n('customers');
+      const results = [main('평균 객단가', sales / receipts)];
+      if (customers > 0) results.push(r('1인당 매출', sales / customers), rn('건당 평균 인원', customers / receipts, '명'));
+      return { results, insights: ['객단가를 500원 올리면 매출이 ' + w(receipts * 500) + ' 늘어납니다(판매 건수가 같을 때).'] };
     },
-    formula: ['객단가 = 매출 ÷ 고객 수'],
+    formula: ['평균 객단가 = 기간 매출 ÷ 영수증 발행 수(판매 건수)'],
   },
   'sales-growth': {
     fields: [won('prev', '이전 기간 매출', 23000000, { positive: true }), won('now', '이번 기간 매출', 25300000)],

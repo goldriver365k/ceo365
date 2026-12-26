@@ -10,23 +10,16 @@ export default function FieldInput({ field: f, value, error, onChange, disabled 
     const patch = (i: number, p: Partial<Item>) => update(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
     return (
       <div className="field" role="group" aria-label={f.label}>
-        {items.map((item, i) => {
-          const name = `${f.itemLabel ?? '추가 항목'} ${i + 1}`;
-          const numberInput = (key: 'amount' | 'qty', label: string, unit: string) => (
+        {items.map((item, i) => (
+          <div className="item-row" key={i}>
+            <input aria-label={`추가 항목 ${i + 1} 이름`} placeholder="항목 이름" value={item.name} onChange={(e) => patch(i, { name: e.target.value })} />
             <div className="input-unit">
-              <input aria-label={`${name} ${label}`} inputMode="decimal" autoComplete="off" placeholder={key === 'qty' ? f.qtyLabel : '금액'} aria-invalid={!!itemError(item)} value={item[key] ?? ''} onChange={(e) => patch(i, { [key]: addCommas(e.target.value) })} />
-              <span>{unit}</span>
+              <input aria-label={`추가 항목 ${i + 1} 금액`} inputMode="decimal" autoComplete="off" placeholder="0" aria-invalid={!!itemError(item)} value={item.amount} onChange={(e) => patch(i, { amount: addCommas(e.target.value) })} />
+              <span>원</span>
             </div>
-          );
-          return (
-            <div className={f.qtyLabel ? 'item-row with-qty' : 'item-row'} key={i}>
-              <input aria-label={`${name} 이름`} placeholder={`${f.itemLabel ?? '항목'} 이름`} value={item.name} onChange={(e) => patch(i, { name: e.target.value })} />
-              {numberInput('amount', '금액', '원')}
-              {f.qtyLabel && numberInput('qty', f.qtyLabel, '개')}
-              <button type="button" className="icon-btn" aria-label={`${name} 삭제`} onClick={() => update(items.filter((_, j) => j !== i))}>✕</button>
-            </div>
-          );
-        })}
+            <button type="button" className="icon-btn" aria-label={`추가 항목 ${i + 1} 삭제`} onClick={() => update(items.filter((_, j) => j !== i))}>✕</button>
+          </div>
+        ))}
         <button type="button" className="btn ghost wide" onClick={() => update([...items, { name: '', amount: '' }])}>+ {f.label}</button>
         {f.help && <small>{f.help}</small>}
         {error && <small className="error" role="alert">{error}</small>}

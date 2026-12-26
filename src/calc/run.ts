@@ -12,9 +12,7 @@ export const exampleRaw = (calc: Calculator): Raw => Object.fromEntries(calc.fie
 export const validateField = (f: Field, value: string | undefined): string | null => {
   if (f.type === 'select') return null;
   if (f.type === 'items') {
-    const items = parseItems(value);
-    if (!f.optional && !items.some((i) => (parseNumber(i.amount) ?? 0) > 0)) return `${f.itemLabel ?? '항목'} 금액을 1개 이상 입력해 주세요.`;
-    return items.map(itemError).find(Boolean) ?? null;
+    return parseItems(value).map(itemError).find(Boolean) ?? null;
   }
   if (!value?.trim()) return f.optional ? null : '값을 입력해 주세요.';
   if (f.type === 'text') return null;

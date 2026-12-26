@@ -195,17 +195,14 @@ await page.getByRole('button', { name: '예시 입력' }).click();
 check(await page.getByLabel('점주 하루 근무시간').count() === 1 && await page.getByLabel('예상 월 인건비').count() === 0 && await page.getByRole('button', { name: '+ 항목 추가' }).count() === 1, '목표 매출 고정비 항목');
 await page.getByLabel('인건비 입력 방식').selectOption('direct');
 check(await page.locator('.result-main').innerText() === '21,666,667원', '목표 월매출');
-// 평균 객단가: 메뉴 금액 / 직접 입력
+// 평균 객단가: 기간 매출 ÷ 영수증 수 / 직접 입력
 await page.goto(`${base}/calculators/break-even`);
 await page.getByRole('button', { name: '예시 입력' }).click();
-check(await page.getByLabel('메뉴 1 금액').inputValue() === '10,000' && await page.getByLabel('평균 객단가', { exact: true }).count() === 0, '메뉴 방식');
-check((await page.locator('.result').innerText()).includes('12,000원'), '메뉴 객단가');
-await page.getByRole('button', { name: '+ 메뉴 추가' }).click();
-await page.getByLabel('메뉴 3 금액').fill('2000');
-await page.getByLabel('메뉴 3 판매수량').fill('100');
-check((await page.locator('.result').innerText()).includes('7,250원'), '메뉴 추가 반영');
+check(await page.getByLabel('평균 객단가', { exact: true }).count() === 0 && (await page.locator('.result').innerText()).includes('12,000원'), '영수증 기준 객단가');
+await page.getByLabel('영수증 발행 수').fill('3000');
+check((await page.locator('.result').innerText()).includes('10,400원'), '건수 변경 반영');
 await page.getByLabel('평균 객단가 입력 방식').selectOption('direct');
-check(await page.getByLabel('평균 객단가', { exact: true }).count() === 1 && await page.getByLabel('메뉴 1 금액').count() === 0, '직접 입력 방식');
+check(await page.getByLabel('평균 객단가', { exact: true }).count() === 1 && await page.getByLabel('영수증 발행 수').count() === 0, '직접 입력 방식');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

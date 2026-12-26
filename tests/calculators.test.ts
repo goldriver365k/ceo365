@@ -55,7 +55,7 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
   it('손익분기점', () => {
     const raw = { laborMode: 'direct', spendMode: 'direct', rent: '9,000,000', variable: '40', spend: '12,000', days: '25' };
     expect(val('break-even', raw, '손익분기 월매출')).toBeCloseTo(15_000_000);
-    expect(val('break-even', raw, '하루 필요 고객 수')).toBe(50);
+    expect(val('break-even', raw, '하루 필요 판매 건수')).toBe(50);
     expect(run('break-even', { ...raw, variable: '100' }).status).toBe('error');
     // 이전 기록(월 고정비 한 칸)은 추가 항목으로 옮겨 같은 결과
     const old = definitions['break-even'].migrate!({ fixed: '9,000,000', variable: '40', spend: '12,000', days: '25' });
@@ -91,14 +91,16 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     const short = { ...raw, burden: 'yes', ftCount: '0', ptHours: '2' };
     expect(val('break-even', short, '4대보험·퇴직금')).toBe(0);
   });
-  it('평균 객단가를 메뉴 금액으로 계산', () => {
-    const menus = '[{"name":"a","amount":"10,000","qty":"60"},{"name":"b","amount":"9,000","qty":"40"}]';
-    const raw = { laborMode: 'direct', labor: '6,000,000', rent: '3,000,000', variable: '40', days: '25', spendMode: 'menu', menus, perPerson: '1.25' };
-    expect(val('break-even', raw, '평균 객단가')).toBeCloseTo(12_000);
-    expect(val('break-even', raw, '하루 필요 고객 수')).toBe(50);
-    expect(val('break-even', { ...raw, perPerson: '', menus: '[{"amount":"8,000"},{"amount":"12,000"}]' }, '평균 객단가')).toBe(10_000);
-    expect(run('break-even', { ...raw, menus: '' }).status).toBe('invalid');
-    expect(run('target-sales', { ...raw, profit: '0', menus: '' }).status).toBe('ok');
+  it('평균 객단가 = 기간 매출 ÷ 영수증 발행 수', () => {
+    const raw = { laborMode: 'direct', labor: '6,000,000', rent: '3,000,000', variable: '40', days: '25', spendMode: 'period', periodSales: '31,200,000', receipts: '2,600' };
+    expect(val('break-even', raw, '평균 객단가')).toBe(12_000);
+    expect(val('break-even', raw, '하루 필요 판매 건수')).toBe(50);
+    expect(run('break-even', { ...raw, receipts: '0' }).status).toBe('invalid');
+    expect(run('target-sales', { ...raw, profit: '0', periodSales: '', receipts: '' }).status).toBe('ok');
+    expect(val('average-spend', { sales: '25,000,000', receipts: '1,250' }, '평균 객단가')).toBe(20_000);
+    // 메뉴 금액 방식으로 저장한 기록은 같은 객단가로 읽는다
+    const old = definitions['break-even'].migrate!({ laborMode: 'direct', spendMode: 'menu', menus: '[{"amount":"10,000","qty":"60"},{"amount":"9,000","qty":"40"}]', perPerson: '1.25' });
+    expect([old.spendMode, old.spend]).toEqual(['direct', '12000']);
   });
   it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
     expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);

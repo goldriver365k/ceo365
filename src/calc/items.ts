@@ -18,7 +18,8 @@ const numberProblem = (v: string) => {
 export const itemError = (i: Item) => numberProblem(i.amount) ?? numberProblem(i.qty ?? '');
 export const sumItems = (raw: string) => parseItems(raw).reduce((s, i) => s + (parseNumber(i.amount) || 0), 0);
 
-/** 메뉴 가격의 평균. 판매 수량을 비우면 1로 본다. 가격이 없는 줄은 제외 */
+
+/** 이전 기록(메뉴 금액 방식)의 평균 가격. 수량을 비우면 1 */
 export const averagePrice = (raw: string) => {
   const rows = parseItems(raw)
     .map((i) => ({ price: parseNumber(i.amount) || 0, qty: parseNumber(i.qty ?? '') ?? 1 }))

@@ -247,8 +247,3 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .item-row .input-unit input { padding-right: 34px; }
 .item-row .input-unit span { right: 10px; }
 .item-row .icon-btn { min-width: 40px; }
-.item-row.with-qty { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; grid-template-areas: 'name name del' 'amount qty del'; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.item-row.with-qty > input { grid-area: name; }
-.item-row.with-qty > .input-unit:nth-of-type(1) { grid-area: amount; }
-.item-row.with-qty > .input-unit:nth-of-type(2) { grid-area: qty; }
-.item-row.with-qty > .icon-btn { grid-area: del; }
