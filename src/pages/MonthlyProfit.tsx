@@ -109,7 +109,7 @@ export default function MonthlyProfit({ meta }: { meta: CalcMeta }) {
         <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); setSubmitted(true); if (output) { save(raw, summarize(output)); const goods = a.variable - pnl.costs.rentFee; saveShared(meta.slug, raw, ['sales', 'days', 'avgSpend', ...variableIds, 'deliveryShare', ...visibleCostFields(raw).map((f) => f.id)], { variableRate: goods > 0 ? (goods / pnl.sales) * 100 : undefined, totalVariableRate: a.variable > 0 ? (a.variable / pnl.sales) * 100 : undefined, fixedTotal: a.fixed, labor: cost.staff ? Math.round(cost.labor) : undefined }); reveal(); } else { setNotice(''); focusFirstInvalid(); } }}>
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
-            <button type="button" onClick={() => setRaw(example)}>예시 입력</button>
+            <button type="button" className="example" onClick={() => setRaw(example)}>예시 입력</button>
             {last && <button type="button" onClick={() => setRaw(restore(last.raw))}>이전 값 불러오기</button>}
             {Object.values(storeValues).some(Boolean) && <button type="button" onClick={() => setRaw((p) => ({ ...p, ...Object.fromEntries(Object.entries(storeValues).filter(([, v]) => v).map(([k, v]) => [k, addCommas(v)])), ...(storeValues.labor ? { laborMode: 'direct' } : {}) }))}>내 매장 정보 불러오기</button>}
             {Object.keys(available).length > 0 && !sharedLabels.length && <button type="button" onClick={() => { setShared(available); setRaw((p) => ({ ...p, ...available })); }}>저장 자료 불러오기</button>}

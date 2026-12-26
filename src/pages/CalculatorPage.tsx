@@ -99,7 +99,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
         <form className="card" onSubmit={submit} noValidate>
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
-            <button type="button" onClick={() => { setRaw(exampleRaw(calc)); setNotice(''); }}>예시 입력</button>
+            <button type="button" className="example" onClick={() => { setRaw(exampleRaw(calc)); setNotice(''); }}>예시 입력</button>
             {last && <button type="button" onClick={() => { setRaw({ ...initialRaw(calc), ...(calc.migrate?.(last.raw) ?? last.raw) }); if (last.raw._year) setYear(Number(last.raw._year)); }}>이전 값 불러오기</button>}
             {storeFields.length > 0 && <button type="button" onClick={() => setRaw((p) => {
               const loaded = Object.fromEntries(storeFields.map((f) => [f.id, addCommas(store[f.storeKey as StoreKey])]));

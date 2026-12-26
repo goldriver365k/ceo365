@@ -13,7 +13,6 @@ export default function CalcTitle({ meta }: { meta: CalcMeta }) {
   return (
     <div className={toneOf(meta.category)}>
       <nav className="breadcrumb" aria-label="현재 위치"><Link to="/">홈</Link><span aria-hidden>›</span><Link to={`/category/${cat.id}`}>{cat.name}</Link></nav>
-      <span className="badge">{cat.name}</span>
       <div className="title">
         <div><h1>{meta.name}</h1><p>{meta.description}</p></div>
         <button className={`icon-btn star ${on ? 'on' : ''}`} onClick={toggle} aria-pressed={on} aria-label="즐겨찾기"><Star fill={on ? 'currentColor' : 'none'} /></button>

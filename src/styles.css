@@ -84,7 +84,6 @@ main.wrap { padding-bottom: 40px; min-height: 80vh; }
 .muted { color: var(--muted); font-size: .9375rem; }
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 10px 0 4px; font-size: .9rem; color: var(--muted); }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: none; }
-.badge { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: .85rem; font-weight: 800; color: var(--c); background: var(--c-bg); border: 1.5px solid var(--c-line); }
 .title { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .title h1 { margin-top: 10px; } .title p { margin: 0 0 16px; color: var(--muted); }
 .calc { display: grid; gap: 0 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .result-col { min-width: 0; }
@@ -289,3 +288,11 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .tap-link { margin: 4px 0; }
 .tap-link a, .tap-list a { display: inline-flex; align-items: center; min-height: 44px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 예시 입력 버튼은 분류와 상관없이 같은 색 */
+.chips button.example { color: var(--primary); border-color: var(--primary); background: var(--soft); }
+.btn.ghost.glossary-link { color: var(--primary); border-color: var(--primary); }
+/* 좁은 화면에서는 분류 버튼을 한 줄로 두고 옆으로 넘긴다 */
+@media (max-width: 699px) {
+  .chips.filter { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 3px 16px 8px; scrollbar-width: none; }
+  .chips.filter button { flex: none; white-space: nowrap; }
+}

@@ -152,7 +152,7 @@ export default function FoodCost({ meta }: { meta: CalcMeta }) {
         <form className="calc-form" noValidate onSubmit={(e) => { e.preventDefault(); saveRecord(); }}>
           <h2 className="step"><b>1</b>정보 입력</h2>
           <div className="chips">
-            <button type="button" onClick={() => replace(example())}>예시 입력</button>
+            <button type="button" className="example" onClick={() => replace(example())}>예시 입력</button>
             {last && <button type="button" onClick={() => { const x = restore(last); replace(x.draft, '', x.notes); }}>이전 값 불러오기</button>}
           </div>
           <div className="card">
