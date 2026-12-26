@@ -4,7 +4,7 @@ import { definitions } from '../src/calculators';
 import { defaultYear, standards } from '../src/data/standards';
 import { describe, expect, it } from 'vitest';
 import { statement, type StatementForm } from '../src/calc/statement';
-import { fill, merge, mergeStatement } from '../src/lib/shared';
+import { fill, merge, mergeStatement, utilityToPeriod } from '../src/lib/shared';
 
 const be = { rentType: 'fixed', rent: '2,000,000', mgmt: '200,000', electric: '400,000', water: '100,000', gas: '200,000', waste: '50,000', internet: '50,000', extras: '[{"name":"보험료","amount":"100,000"}]', laborMode: 'calc', ftCount: '1', variable: '40', days: '26', spendMode: 'period', periodSales: '31,200,000', receipts: '2,600' };
 
@@ -72,6 +72,21 @@ describe('첫 화면 손익계산서', () => {
     const old = { ptCount: '2', ptHours: '5', ptDays: '5' };
     expect(ptMonthly(old)).toEqual({ ptCount: '2', ptMonthHours: '217.3' });
     expect(fill(old, 'break-even').ptMonthHours).toBe('217.3');
+  });
+  it('손익계산서 유틸리티는 1일 비용 × 월 영업일수로 바꿔 넘긴다', () => {
+    const raw = { start: '2026-12-01', end: '2026-12-26', days: '26', sales: '30,000,000', electric: '300,000', mgmt: '200,000' } as StatementForm;
+    const st = statement(raw)!;
+    expect(st.fixed.find((x) => x.id === 'electric')!.month).toBeCloseTo(300_000 * 31 / 26);
+    expect(st.fixed.find((x) => x.id === 'mgmt')!.month).toBe(200_000);
+    const pool = mergeStatement({}, raw, raw, st);
+    expect(pool.electric).toBe('357,692');
+    // 다시 가져올 때 두 번 늘어나지 않는다
+    expect(utilityToPeriod('300,000', pool.electric, 31 / 26)).toBe('300,000');
+    expect(utilityToPeriod(undefined, pool.electric, 31 / 26)).toBe('300,000');
+    expect(utilityToPeriod('300,000', '620,000', 31 / 26)).toBe('520,000');
+    // 매출이 없어도 환산하고, 한 달 전체를 넣으면 그대로다
+    const full = { start: '2026-12-01', end: '2026-12-31', days: '26', electric: '300,000' } as StatementForm;
+    expect(mergeStatement({}, full, full, null).electric).toBe('300,000');
   });
   it('손익계산서와 손익분기점의 계산식이 같다 (수수료 방식 임대료 포함)', () => {
     const raw = { start: '2026-11-01', end: '2026-11-30', days: '26', sales: '30,000,000', receipts: '2,500', food: '10,500,000', rentType: 'rate', rentRate: '10', mgmt: '200,000', electric: '400,000', waste: '50,000', extras: '[{"name":"보험료","amount":"100,000"}]', laborMode: 'calc', ownerHours: '10', ftCount: '1', ftPay: '2,700,000', ptCount: '2', ptMonthHours: '217' } as StatementForm;

@@ -5,6 +5,9 @@ import { parseItems } from './items';
 
 /** 기간 동안의 금액을 넣는 칸(매출에 따라 변하는 값) */
 export const variableLines = [['food', '식재료비'], ['card', '카드 수수료'], ['delivery', '배달 수수료'], ['royalty', '로열티']] as const;
+/** 손익계산서에서 '입력 기간에 쓴 금액'으로 받는 유틸리티 칸.
+ * 1일 비용(금액 ÷ 기간 중 영업일수) × 월 영업일수 = 금액 × (그 달 일수 ÷ 입력 일수) */
+export const utilityLines = [['electric', '전기요금'], ['water', '수도요금'], ['gas', '가스요금'], ['waste', '음식물쓰레기 처리비'], ['internet', '인터넷요금']] as const;
 export type StatementForm = Record<string, string> & { start: string; end: string; days: string };
 
 const DAY = 86_400_000;
@@ -39,7 +42,7 @@ export const statement = (form: StatementForm) => {
   const monthly = (id: string, label: string, month: number) => ({ id, label, period: month / factor, month });
   const fixed = [
     monthly('rent', '임대료', costs.rent), monthly('mgmt', '관리비', costs.mgmt),
-    ...([['electric', '전기요금'], ['water', '수도요금'], ['gas', '가스요금'], ['waste', '음식물쓰레기 처리비'], ['internet', '인터넷요금']] as const).map(([id, label]) => monthly(id, label, n(id))),
+    ...utilityLines.map(([id, label]) => monthly(id, label, n(id) * factor)),
     ...parseItems(form.extras).map((x, i) => monthly(`extra${i}`, x.name || '추가 항목', parseNumber(x.amount) || 0)),
     monthly('labor', '인건비', costs.labor),
   ];

@@ -2,7 +2,7 @@
 import { parseNumber } from '../calc/format';
 import { legacyCosts, ptMonthly } from '../calc/legacyCosts';
 import { costIds } from './costForm';
-import { variableLines, type Statement, type StatementForm } from '../calc/statement';
+import { periodOf, utilityLines, variableLines, type Statement, type StatementForm } from '../calc/statement';
 import { read, subscribe, write, getStore } from './storage';
 import { useSyncExternalStore } from 'react';
 
@@ -103,12 +103,33 @@ const book = () => read<Book>('shared', empty);
 export const getShared = (): Pool => book()[getStore().id] ?? none;
 export const saveShared = (slug: string, raw: Raw, visible: string[], computed?: Record<string, number | undefined>) =>
   write('shared', { ...book(), [getStore().id]: merge(getShared(), slug, raw, visible, computed) });
+/** 손익계산서의 유틸리티(기간 금액)와 계산기의 유틸리티(한 달 금액)를 서로 바꾼다.
+ * 반올림 때문에 값이 조금씩 밀리지 않게, 같은 값을 가리키면 원래 값을 그대로 둔다 */
+export const utilityToMonth = (form: StatementForm, pool: Pool): Pool => {
+  const next = { ...pool };
+  const period = periodOf(form.start, form.end);
+  if (!period) return next;
+  const factor = period.monthDays / period.days;
+  for (const [id] of utilityLines) {
+    if (!form[id]) delete next[id];
+    else if (Math.round(num(next[id]) / factor) !== num(form[id])) next[id] = fmt(Math.round(num(form[id]) * factor));
+  }
+  return next;
+};
+/** 저장해 둔 손익계산서 값이 한 달 금액과 맞으면 그대로, 계산기에서 바뀌었으면 기간 금액으로 바꿔 가져온다 */
+export const utilityToPeriod = (saved: string | undefined, monthly: string | undefined, factor: number): string => {
+  if (!monthly) return '';
+  if (saved && (saved === monthly || Math.round(num(saved) * factor) === num(monthly))) return saved;
+  return fmt(Math.round(num(monthly) / factor));
+};
 /** 첫 화면 손익계산서를 공유 자료에 반영한다. 손익계산서에서 지운 값은 함께 지운다 */
 export const mergeStatement = (pool: Pool, prev: StatementForm, form: StatementForm, st: Statement | null): Pool => {
   const next = { ...ptMonthly(pool) };
   const set = (key: string, value: string | undefined) => { if (value) next[key] = value; else delete next[key]; };
   // 고정비·인건비: 첫 화면은 공유 자료를 불러와 보여 주므로 그대로 덮어쓴다
-  for (const id of costIds) set(id, form[id]);
+  for (const id of costIds) if (!utilityLines.some(([u]) => u === id)) set(id, form[id]);
+  const utilities = utilityToMonth(form, next);
+  for (const [id] of utilityLines) set(id, utilities[id]);
   delete next.utility;
   for (const [id] of variableLines) if (prev[id] && !form[id]) delete next[id];
   if (form.days) next.days = form.days;
@@ -144,3 +165,6 @@ export const mergeStatement = (pool: Pool, prev: StatementForm, form: StatementF
 export const saveStatement = (prev: StatementForm, form: StatementForm, st: Statement | null) =>
   write('shared', { ...book(), [getStore().id]: mergeStatement(getShared(), prev, form, st) });
 export const useShared = () => useSyncExternalStore(subscribe, getShared);
+/** 예전에 저장한 손익계산서를 열면 유틸리티를 한 번만 한 달 금액으로 바꿔 넘긴다 */
+export const saveUtilities = (form: StatementForm) =>
+  write('shared', { ...book(), [getStore().id]: utilityToMonth(form, getShared()) });

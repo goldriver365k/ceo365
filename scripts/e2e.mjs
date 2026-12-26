@@ -219,7 +219,9 @@ check(await page.getByLabel('월매출').inputValue() === '' && await page.locat
 await page.goto(`${base}/`);
 check(!(await page.getByLabel('기간 매출').isVisible()), '손익계산서 막대는 닫힌 채 시작');
 await page.locator('#statement-title').click();
-check(await page.getByLabel('전기요금').inputValue() === '400,000' && await page.getByLabel('임대료 방식').count() === 1, '손익분기점 고정비 연동');
+// 손익계산서의 유틸리티는 1일~오늘 동안 쓴 금액으로 바꿔 보여 준다
+const periodShare = await page.evaluate(() => { const d = new Date(); return d.getDate() / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); });
+check(await page.getByLabel('전기요금').inputValue() === Math.round(400_000 * periodShare).toLocaleString('ko-KR') && await page.getByLabel('임대료 방식').count() === 1, '손익분기점 고정비 연동');
 // 첫 화면 손익계산서 (저장값 없이 시작)
 await page.evaluate(() => localStorage.clear());
 await page.reload();

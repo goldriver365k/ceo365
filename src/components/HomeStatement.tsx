@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { addCommas, parseNumber } from '../calc/format';
-import { periodOf, statement, supplyOf, variableLines, type StatementForm } from '../calc/statement';
+import { periodOf, statement, supplyOf, utilityLines, variableLines, type StatementForm } from '../calc/statement';
 import { legacyCosts } from '../calc/legacyCosts';
-import { getShared, saveStatement } from '../lib/shared';
+import { getShared, saveStatement, saveUtilities, utilityToPeriod } from '../lib/shared';
 import { costError, costIds, costsOf } from '../lib/costForm';
 import { getStore, read, write } from '../lib/storage';
 import { numberError } from '../pages/useCustomForm';
@@ -24,8 +24,18 @@ const startForm = (): StatementForm => {
   const shared = legacyCosts(getShared());
   const fromShared = costIds.some((id) => shared[id]) ? Object.fromEntries(costIds.map((id) => [id, shared[id] ?? ''])) : {};
   const form: Record<string, string> & { start?: string } = { start: `${month}-01`, end: now, ...kept, ...fromShared };
+  // 유틸리티는 손익계산서에서는 기간 금액, 계산기에서는 한 달 금액이다
+  const period = periodOf(form.start ?? '', (form as Record<string, string>).end);
+  const factor = period ? period.monthDays / period.days : 1;
+  const values = form as Record<string, string>;
+  for (const [id] of utilityLines) {
+    const mine = saved?.month === month ? old[id] : undefined;
+    if (Object.keys(fromShared).length) values[id] = utilityToPeriod(mine, shared[id], factor);
+    else if (saved?.month !== month) values[id] = '';
+  }
   return {
     ...form,
+    utilityBasis: 'period',
     days: shared.days || form.days || getStore().businessDays || '26',
     // 예전에 넣은 매출·인건비 금액은 그대로 계산한다
     vat: form.vat || (form.sales ? 'excl' : 'incl'),
@@ -50,6 +60,11 @@ export default function HomeStatement() {
   const validate = (f: StatementForm) => keys.every((k) => !numberError(f[k] ?? '', k === 'days' ? { max: 31 } : {})) && !costError(f);
   const effective = withStaffCost(form);
   const s = validate(form) ? statement(form) : null;
+
+  useEffect(() => {
+    const saved = read('home', none)[getStore().id];
+    if (saved && !saved.form.utilityBasis && saved.month === today().slice(0, 7)) saveUtilities(form);
+  }, []); // 처음 열 때 한 번만
 
   const set = (id: string, value: string) => {
     const next: StatementForm = { ...form, [id]: value };
@@ -82,6 +97,8 @@ export default function HomeStatement() {
   );
   const receipts = parseNumber(form.receipts ?? '') || 0, sales = parseNumber(form.sales ?? '') || 0;
   const supply = supplyOf(sales, form.vat);
+  const businessDays = parseNumber(form.days ?? '') || 0;
+  const utility = period ? utilityLines.reduce((sum, [id]) => sum + (parseNumber(form[id] ?? '') || 0), 0) * (period.monthDays / period.days) : 0;
 
   return (
     <section className="card store-sales" aria-labelledby="statement-title">
@@ -107,8 +124,12 @@ export default function HomeStatement() {
       <h3 className="group-title">변동비 (기간 동안 쓴 금액)</h3>
       {variableLines.map(([id, label]) => input(id, label, '원', sales > 0 && form[id] && !errorOf(id) ? `매출의 ${percent(parseNumber(form[id]) ?? 0, supply)}` : undefined))}
       <p className="home-spend">변동비율 <b>{sales > 0 ? percent(variableLines.reduce((sum, [id]) => sum + (parseNumber(form[id] ?? '') || 0), 0), supply) : '-'}</b></p>
-      <p className="muted">아래 고정비·인건비는 한 달 금액이며 손익분기점 계산기와 같은 칸입니다.</p>
-      <CostFields raw={form} onChange={set} />
+      <p className="muted">아래 임대료·관리비·추가 항목·인건비는 한 달 금액입니다. 유틸리티만 입력 기간에 쓴 금액을 넣으면 1일 비용 × 월 영업일수로 바꿔 계산기에 넘깁니다.</p>
+      <CostFields raw={form} onChange={set} utilityTitle="2. 유틸리티 (입력 기간에 쓴 금액)" />
+      {utility > 0 && period && (
+        <p className="home-spend">유틸리티 한 달 환산 <b>{won(utility)}원</b></p>
+      )}
+      {utility > 0 && period && businessDays > 0 && <p className="muted">하루 {won(utility / businessDays)}원 × 월 영업일수 {businessDays}일</p>}
       <p className="home-spend">매장 인건비(월) <b>{effective.form.labor ? `${effective.form.labor}원` : '-'}</b></p>
       {effective.staff && effective.staff.total > 0 && (
         <p className="muted">점주 {won(effective.staff.owner)}원, 정규직 {won(effective.staff.ft)}원, 아르바이트 {won(effective.staff.pt)}원, 4대보험·퇴직금 {won(effective.staff.burden)}원</p>
