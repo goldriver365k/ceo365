@@ -76,7 +76,7 @@ function LineForm({ line, result, materials, preps, onChange }: { line: Line; re
         <>
           <TextField id={`name-${line.id}`} label="식재료 이름" value={s.name} onChange={(v) => !linked && onChange({ name: v })} />
           {linked ? (
-            <p className="linked">단가표 연동 중 · {formatValue(toNumber(s.price))} / {s.buyQty}{unitTable[s.buyUnit].label} · 손질 수율 {s.trim}%<br />
+            <p className="linked">단가표 연동 중: {formatValue(toNumber(s.price))} / {s.buyQty}{unitTable[s.buyUnit].label}, 손질 수율 {s.trim}%<br />
               <Link to="/ingredients">단가표에서 수정</Link> · <button type="button" className="btn ghost mini" onClick={() => onChange({ ...specOf(s), refId: undefined })}>연동 해제</button></p>
           ) : <SpecFields id={line.id} spec={line} onChange={patchSpec} />}
         </>

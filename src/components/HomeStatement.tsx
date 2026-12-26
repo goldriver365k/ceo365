@@ -111,7 +111,13 @@ export default function HomeStatement() {
       <CostFields raw={form} onChange={set} />
       <p className="home-spend">매장 인건비(월) <b>{effective.form.labor ? `${effective.form.labor}원` : '-'}</b></p>
       {effective.staff && effective.staff.total > 0 && (
-        <p className="muted">점주 {won(effective.staff.owner)}원 · 정규직 {won(effective.staff.ft)}원 · 아르바이트 {won(effective.staff.pt)}원 · 4대보험·퇴직금 {won(effective.staff.burden)}원</p>
+        <p className="muted">점주 {won(effective.staff.owner)}원, 정규직 {won(effective.staff.ft)}원, 아르바이트 {won(effective.staff.pt)}원, 4대보험·퇴직금 {won(effective.staff.burden)}원</p>
+      )}
+      {s && (
+        <div className="costbar livebar">
+          <span>월 {period && period.days < period.monthDays ? '예상 ' : ''}{s.month.profit < 0 ? '영업손실' : '영업이익'}<strong className={s.month.profit < 0 ? 'loss' : undefined}>{won(s.month.profit)}원</strong></span>
+          <button type="button" onClick={(e) => e.currentTarget.closest('details')?.querySelector('.statement')?.scrollIntoView({ block: 'start' })}>표 보기</button>
+        </div>
       )}
       {s ? (
         <div className="statement" role="status">

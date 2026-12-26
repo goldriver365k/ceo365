@@ -38,7 +38,7 @@ export default function Glossary() {
                     <p>확인일 {taxSources.checked}. 세법은 바뀔 수 있으니 신고 전에 다시 확인하세요.</p>
                   </div>
                 )}
-                {calc && <p className="tap-link"><Link to={`/calculators/${calc.slug}`}>{calc.name} 바로가기 →</Link></p>}
+                {calc && <p className="tap-link"><Link to={`/calculators/${calc.slug}`}>{calc.name} 바로가기</Link></p>}
               </details>
             );
           })}

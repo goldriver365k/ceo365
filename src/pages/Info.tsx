@@ -103,7 +103,7 @@ export function Support() {
             <div><dt>신청기간</dt><dd>{i.period}</dd></div>
             <div><dt>최종 확인일</dt><dd>{SUPPORT_CHECKED}</dd></div>
           </dl>
-          <p><ExternalLink url={i.url}>공식 사이트에서 확인 →</ExternalLink></p>
+          <p><ExternalLink url={i.url}>공식 사이트에서 확인</ExternalLink></p>
         </article>
       ))}
       <p className="card">문의: 중소기업통합콜센터 1357 · 소상공인통합콜센터 1533-0100</p>

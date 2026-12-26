@@ -10,6 +10,7 @@ import { toneOf } from '../lib/tone';
 import FieldInput from '../components/Fields';
 import SharedNotice from '../components/SharedNotice';
 import { fill, getShared, saveShared, useShared } from '../lib/shared';
+import LiveBar from '../components/LiveBar';
 import CalcTitle from '../components/PageTitle';
 import ResultPanel, { summarize } from '../components/ResultPanel';
 import { calculators, type CalcMeta } from '../data/catalog';
@@ -131,6 +132,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
               </Fragment>
             );
           })}
+          {result.status === 'ok' && <LiveBar output={result.output} onShow={reveal} />}
           <div className="actions">
             <button className="btn" type="submit">결과 저장</button>
             <button className="btn ghost" type="button" onClick={() => { setRaw(initialRaw(calc)); setSubmitted(false); setNotice(''); }}>초기화</button>
