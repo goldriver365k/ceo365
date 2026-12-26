@@ -10,7 +10,15 @@ const minNote = (wage: number, { std }: Ctx) =>
   wage < std.minimumWage ? [`⚠ 입력한 시급이 ${std.year}년 최저임금 ${w(std.minimumWage)}보다 낮습니다.`] : [];
 const isMonthly = (raw: Raw) => raw.payType === 'monthly';
 const isHourly = (raw: Raw) => raw.payType !== 'monthly';
-const isByWeeks = (raw: Raw) => isHourly(raw) && raw.mode === 'weeks';
+const isByWeeks = (raw: Raw) => isHourly(raw) && raw.holidayPay !== 'exclude' && raw.holidayMethod === 'weeks';
+/** 근무일 방식으로 저장한 예전 기록을 월 총 근무시간으로 바꾼다 */
+const toMonthHours = (raw: Raw): Raw => {
+  if (raw.monthHours !== undefined || raw.payType === 'monthly') return raw;
+  const n = (x?: string) => Number((x ?? '').replace(/,/g, '')) || 0;
+  const weeks = [1, 2, 3, 4, 5].reduce((a, i) => a + n(raw[`week${i}`]), 0);
+  const hours = raw.mode === 'weeks' ? weeks : n(raw.hours) * (raw.mode === 'month' ? n(raw.workDays) : n(raw.days) * WEEKS);
+  return { ...raw, payType: 'hourly', monthHours: hours ? String(Math.round(hours * 10) / 10) : '', holidayMethod: raw.mode === 'weeks' ? 'weeks' : 'simple' };
+};
 const isInsured = (raw: Raw) => raw.deduction !== 'withholding';
 const size = () => select('size', '사업장 규모(상시근로자)', [{ value: '5', label: '5인 이상' }, { value: '4', label: '5인 미만' }]);
 
@@ -21,18 +29,25 @@ const rate = (v: Values, id: string, fallback: number) => (v.has(id) ? v.n(id) :
 export const laborCalculators: Record<string, Calculator> = {
   wage: {
     usesYear: true,
+    migrate: toMonthHours,
     fields: [
       { ...select('payType', '급여 형태', [{ value: 'monthly', label: '월급제 (직원)' }, { value: 'hourly', label: '시간제 (알바)' }]), buttons: true, initial: 'hourly', example: 'hourly' },
       won('salary', '월급여(세전)', 2500000, { positive: true, showIf: isMonthly }),
-      { ...hourly(), showIf: isHourly },
-      num('hours', '하루 근로시간', '시간', 8, { positive: true, max: 24, showIf: (raw) => isHourly(raw) && raw.mode !== 'weeks', help: '휴게시간은 빼고 입력하세요.' }),
-      select('mode', '근무일 입력 방식', [{ value: 'week', label: '주 근무일수' }, { value: 'month', label: '월 근무일수' }, { value: 'weeks', label: '주별 근무시간 (매주 다를 때)' }], { showIf: isHourly }),
-      num('days', '주 근무일수', '일', 5, { positive: true, max: 7, showIf: (raw) => isHourly(raw) && raw.mode !== 'month' && raw.mode !== 'weeks' }),
-      num('workDays', '월 근무일수', '일', 22, { positive: true, max: 31, showIf: (raw) => isHourly(raw) && raw.mode === 'month', help: '이번 달에 실제 일한 날수' }),
-      ...[1, 2, 3, 4].map((n) => num(`week${n}`, `${n}주차 소정근로시간`, '시간', [12, 18, 10, 20][n - 1], { max: 80, showIf: isByWeeks, ...(n === 1 ? { help: '근로계약상 정한 시간. 휴게·연장근로시간은 뺍니다. 일한 지 4주가 안 되면 남은 칸은 비워 두세요.' } : { optional: true }) })),
-      num('week5', '5주차 소정근로시간', '시간', 0, { optional: true, example: '', max: 80, showIf: isByWeeks, help: '이번 달 급여에 5주차가 있을 때만 입력하세요. 4주 평균에는 넣지 않습니다.' }),
+      { ...hourly(), example: '11000', showIf: isHourly, group: '아르바이트 급여계산기' },
+      num('monthHours', '월 총 근무시간', '시간', 80, {
+        positive: true, max: 744, showIf: isHourly, help: '이번 달에 실제 일한 시간의 합계. 휴게시간은 뺍니다.',
+        preview: (raw) => {
+          const n = (x?: string) => Number((x ?? '').replace(/,/g, ''));
+          const base = n(raw.hourly) * n(raw.monthHours);
+          return base > 0 ? { label: '기본급 (주휴수당 및 공제 전)', value: w(base) } : null;
+        },
+      }),
+      won('extraPay', '기타 수당', 0, { optional: true, example: '', showIf: isHourly, help: '식대·성과급 등 더 지급하는 금액' }),
       select('holidayPay', '주휴수당', [{ value: 'include', label: '포함' }, { value: 'exclude', label: '불포함' }], { showIf: isHourly }),
-      num('holidayWeeks', '개근한 주 수', '주', 4, { optional: true, max: 5, showIf: (raw) => isHourly(raw) && (raw.mode === 'month' || raw.mode === 'weeks') && raw.holidayPay !== 'exclude', help: '주휴수당은 개근한 주에만 줍니다. 비워두면 모두 개근한 것으로 봅니다.' }),
+      { ...select('holidayMethod', '주휴수당 계산', [{ value: 'simple', label: '간편 계산' }, { value: 'weeks', label: '정확한 계산' }], { showIf: (raw) => isHourly(raw) && raw.holidayPay !== 'exclude', help: '간편: 월 총 근무시간으로 예상합니다. 정확: 주별 소정근로시간과 개근 여부로 계산합니다.' }), buttons: true },
+      ...[1, 2, 3, 4].map((n) => num(`week${n}`, `${n}주차 소정근로시간`, '시간', 20, { max: 80, showIf: isByWeeks, ...(n === 1 ? { help: '근로계약상 정한 시간. 휴게·연장근로시간은 뺍니다. 일한 지 4주가 안 되면 남은 칸은 비워 두세요.' } : { optional: true }) })),
+      num('week5', '5주차 소정근로시간', '시간', 0, { optional: true, example: '', max: 80, showIf: isByWeeks, help: '이번 달 급여에 5주차가 있을 때만 입력하세요. 4주 평균에는 넣지 않습니다.' }),
+      num('holidayWeeks', '개근한 주 수', '주', 4, { optional: true, max: 5, showIf: isByWeeks, help: '주휴수당은 개근한 주에만 줍니다. 비워두면 모두 개근한 것으로 봅니다.' }),
       select('deduction', '공제 방식', [{ value: 'insurance', label: '4대보험' }, { value: 'withholding', label: '3.3% 원천징수' }]),
       won('nonTaxable', '비과세 금액(식대 등)', 0, { optional: true, example: '', showIf: isInsured, help: '월급에 들어 있는 비과세 금액. 보험료 계산에서 뺍니다.' }),
       num('family', '공제대상가족 수(본인 포함)', '명', 1, { positive: true, optional: true, initial: '1', max: 11, showIf: isInsured, help: '본인·배우자 포함. 혼자면 1명' }),
@@ -46,6 +61,7 @@ export const laborCalculators: Record<string, Calculator> = {
       const insights: string[] = [];
       const before: Result[] = [];
       let holidayResult: Result | undefined;
+      const payParts: Result[] = [];
       let gross: number, weekly = 40;
 
       if (monthlyPaid) {
@@ -54,12 +70,11 @@ export const laborCalculators: Record<string, Calculator> = {
         insights.push('월급에는 주휴수당이 이미 포함된 것으로 봅니다.');
         if (gross < std.minimumWage * std.monthlyHours) insights.push(`⚠ 주 40시간 근무라면 ${std.year}년 최저임금 월 환산액 ${w(std.minimumWage * std.monthlyHours)}보다 낮습니다.`);
       } else {
-        const wage = v.n('hourly'), byWeeks = v.s('mode') === 'weeks', h = byWeeks ? 0 : v.n('hours');
+        const wage = v.n('hourly'), hours = v.n('monthHours'), extra = v.n('extraPay');
         insights.push(...minNote(wage, ctx));
-        const overtimeNote = '1일 8시간 또는 주 40시간 초과분의 가산수당은 연장근로수당 계산기로 따로 확인하세요.';
-        let holiday: number;
-        let longWeek = false;
-        if (byWeeks) {
+        const base = Math.round(hours * wage);
+        let holiday = 0;
+        if (withHoliday && v.s('holidayMethod') === 'weeks') {
           // 지급 대상은 4주 평균 주 15시간 이상(근로기준법 제18조), 주휴시간도 그 평균으로 계산한다
           const list = [1, 2, 3, 4, 5].map((n) => v.n(`week${n}`));
           const total = list.reduce((a, b) => a + b, 0);
@@ -67,42 +82,27 @@ export const laborCalculators: Record<string, Calculator> = {
           // 4주 미만이면 일한 기간의 평균(제18조③). 빈 칸은 아직 일하지 않은 주, 0은 근무 없는 주
           const period = [1, 2, 3, 4].filter((n) => v.has(`week${n}`)).length;
           weekly = (total - list[4]) / period;
-          longWeek = list.some((x) => x > 40);
           const worked = list.filter((x) => x > 0).length;
           const weeks = v.has('holidayWeeks') ? v.n('holidayWeeks') : worked;
           if (weeks > worked) throw new CalcError('개근한 주 수가 근무한 주 수보다 많습니다.');
-          holiday = withHoliday ? holidayHours(weekly) * weeks * wage : 0;
-          const base = total * wage;
-          gross = base + holiday;
+          holiday = Math.round(holidayHours(weekly) * weeks * wage);
           if (holiday > 0) insights.push(`${period}주 평균 주 ${f1(weekly)}시간이라 개근한 1주마다 ${w(holidayHours(weekly) * wage)}, ${f1(weeks)}주분을 더했습니다.`);
-          holidayResult = r('주휴수당', holiday);
-          before.push(r('근무한 시간분', base), rn('4주 평균 주 근로시간', weekly, '시간'), rn('총 근무시간', total, '시간'));
-        } else if (v.s('mode') === 'month') {
-          // 실제 근무일 기준. 달력의 한 달은 4주보다 길어, 주 평균은 (365÷7÷12)주로 나눠 추정한다
-          const workDays = v.n('workDays');
-          weekly = (h * workDays) / WEEKS;
-          const weeks = v.has('holidayWeeks') ? v.n('holidayWeeks') : 4;
-          holiday = withHoliday ? holidayHours(weekly) * weeks * wage : 0;
-          const base = workDays * h * wage;
-          gross = base + holiday;
-          if (holiday > 0) insights.push(`주휴수당 ${f1(weeks)}주분을 포함했습니다. 개근한 주에만 지급하므로 실제 주 수를 확인하세요.`);
-          insights.push('지급 대상은 4주 평균 주 15시간 이상인지로 판단합니다. 주마다 시간이 다르면 "주별 근무시간"으로 입력하세요.');
-          holidayResult = r('주휴수당', holiday);
-          before.push(r('근무한 시간분', base), r('일급', wage * h), rn('총 근무시간', workDays * h, '시간'));
+          if (total > hours) insights.push('주별 소정근로시간의 합이 월 총 근무시간보다 많습니다. 입력값을 확인하세요.');
+          before.push(rn(`${period}주 평균 주 근로시간`, weekly, '시간'));
         } else {
-          weekly = h * v.n('days');
-          const hoursOf = (perWeek: number) => Math.ceil(perWeek * WEEKS - 1e-9);
-          const paidWeekly = weekly + (withHoliday ? holidayHours(weekly) : 0);
-          const monthlyHours = hoursOf(paidWeekly);
-          gross = monthlyHours * wage;
-          holiday = gross - hoursOf(weekly) * wage;
-          if (holiday > 0) insights.push(`주휴시간 ${f1(holidayHours(weekly))}시간을 포함해 월 ${monthlyHours}시간분입니다.`);
-          holidayResult = r('주휴수당', holiday);
-          before.push(r('일급', wage * h), r(withHoliday ? '주급(주휴 포함)' : '주급', paidWeekly * wage), r('연봉 환산', gross * 12), rn('월 유급시간', monthlyHours, '시간'));
+          // 달력의 한 달은 4주보다 길어, 주 평균은 (365÷7÷12)주로 나눠 추정한다
+          weekly = hours / WEEKS;
+          if (withHoliday) {
+            holiday = Math.round(holidayHours(weekly) * WEEKS * wage);
+            if (holiday > 0) insights.push(`주 평균 약 ${f1(weekly)}시간으로 본 예상 주휴수당입니다. 결근한 주가 있거나 주마다 시간이 다르면 "정확한 계산"을 쓰세요.`);
+          }
         }
-        if (weekly < 15) insights.push('주 15시간 미만이라 주휴수당은 없습니다.');
+        holidayResult = r('주휴수당', holiday);
+        gross = base + holiday + extra;
+        payParts.push(r('기본급', base), ...(extra > 0 ? [r('기타 수당', extra)] : []));
+        if (weekly < 15) insights.push('주 평균 15시간 미만이라 주휴수당은 없습니다.');
         else if (!withHoliday) insights.push('⚠ 주 15시간 이상 일하고 개근하면 주휴수당을 지급해야 합니다.');
-        if (h > 8 || weekly > 40 || longWeek) insights.push(overtimeNote);
+        if (weekly > 40) insights.push('1일 8시간 또는 주 40시간 초과분의 가산수당은 연장근로수당 계산기로 따로 확인하세요.');
       }
 
       const deductions: Result[] = [];
@@ -131,22 +131,22 @@ export const laborCalculators: Record<string, Calculator> = {
       }
 
       return {
-        results: [main('실지급액', gross - total), r('세전 지급액', gross), ...(holidayResult ? [holidayResult] : []), r('공제 합계', total), ...deductions, ...before],
+        results: [main('실지급액', gross - total), ...payParts, ...(holidayResult ? [holidayResult] : []), r('세전 지급액', gross), r('공제 합계', total), ...deductions, ...before],
         insights,
       };
     },
     formula: [
       '실지급액 = 세전 지급액 − 공제 합계',
-      '주 근무일수: 세전 = 시급 × 월 유급시간(주 근로+주휴시간 × 365÷7÷12, 올림)',
-      '월 근무일수: 세전 = 시급 × (근무일수 × 하루 근로시간 + 주휴시간 × 개근한 주 수), 주 평균 = 월 근로시간 ÷ (365÷7÷12)',
-      '주별 근무시간: 세전 = 시급 × (주별 시간 합계 + 주휴시간 × 개근한 주 수), 주 평균 = 1~4주 합계 ÷ 4 (4주 미만이면 일한 주 수)',
-      '1주 주휴수당 = 주 소정근로시간(4주 평균, 40시간 한도) ÷ 40 × 8 × 시급, 15시간 이상일 때',
+      '시간제: 기본급 = 월 총 근무시간 × 시급, 세전 = 기본급 + 주휴수당 + 기타 수당',
+      '간편 계산: 주 평균 = 월 총 근무시간 ÷ (365÷7÷12), 주휴수당 = 주 평균(40시간 한도) ÷ 40 × 8 × 시급 × (365÷7÷12)',
+      '정확한 계산: 1~4주 소정근로시간 평균(4주 미만이면 일한 주) ÷ 40 × 8 × 시급 × 개근한 주 수',
+      '주휴수당은 주 평균 15시간 이상일 때',
       '4대보험: 근로자 부담분(국민연금·건강·장기요양·고용보험), 항목별 10원 미만 절사',
       '근로소득세: 간이세액표(비과세를 뺀 월급여·공제대상가족 수) − 8~20세 자녀 공제, 선택 비율 적용, 1천원 미만은 0원',
       '지방소득세 = 근로소득세의 10%',
       '3.3%: 소득세 3% + 지방소득세(소득세의 10%)',
     ],
-    basis: ['주 40시간이면 월 209시간입니다.', '주휴수당은 월 근무시간이 아니라 4주 평균 주 소정근로시간으로 판단합니다(근로기준법 제18조, 시행령 제30조).', '휴게시간은 근로시간에서 뺍니다.', '단시간근로자의 1일 소정근로시간 = 4주 소정근로시간 ÷ 통상근로자의 4주 소정근로일수(시행령 별표 2). 통상근로자가 주 5일·40시간인 사업장 기준입니다.', '산재보험료는 사업주가 부담하므로 직원 급여에서 빼지 않습니다.'],
+    basis: ['간편 계산의 주휴수당은 예상값입니다.', '주휴수당은 월 근무시간이 아니라 4주 평균 주 소정근로시간으로 판단합니다(근로기준법 제18조, 시행령 제30조).', '휴게시간은 근로시간에서 뺍니다.', '단시간근로자의 1일 소정근로시간 = 4주 소정근로시간 ÷ 통상근로자의 4주 소정근로일수(시행령 별표 2). 통상근로자가 주 5일·40시간인 사업장 기준입니다.', '산재보험료는 사업주가 부담하므로 직원 급여에서 빼지 않습니다.'],
     sources: ['minimumWage', 'labor', 'pension', 'health', 'employment', 'earnedTax', 'withholding'],
   },
   'weekly-holiday-pay': {

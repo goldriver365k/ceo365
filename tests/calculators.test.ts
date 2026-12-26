@@ -103,16 +103,34 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     const old = definitions['break-even'].migrate!({ laborMode: 'direct', spendMode: 'menu', menus: '[{"amount":"10,000","qty":"60"},{"amount":"9,000","qty":"40"}]', perPerson: '1.25' });
     expect([old.spendMode, old.spend]).toEqual(['direct', '12000']);
   });
-  it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
-    expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '세전 지급액')).toBe(2_236_300);
-    expect(val('wage', { hourly: '10320', hours: '8', days: '5' }, '세전 지급액', 2026)).toBe(2_156_880);
+  it('급여 실지급액: 시간제 간편 계산', () => {
+    const raw = { hourly: '11000', monthHours: '80', deduction: 'withholding' };
+    expect(val('wage', raw, '기본급')).toBe(880_000);
+    expect(val('wage', raw, '주휴수당')).toBe(176_000);
+    expect(val('wage', raw, '세전 지급액')).toBe(1_056_000);
+    expect(val('wage', { ...raw, extraPay: '100,000' }, '세전 지급액')).toBe(1_156_000);
+    expect(val('wage', { ...raw, holidayPay: 'exclude' }, '세전 지급액')).toBe(880_000);
+    // 월 60시간은 주 평균 약 13.8시간이라 간편 계산에서는 주휴수당이 없다
+    expect(val('wage', { ...raw, monthHours: '60' }, '주휴수당')).toBe(0);
+    // 주 40시간 한도
+    expect(val('wage', { ...raw, hourly: '10000', monthHours: '200' }, '주휴수당')).toBe(347_619);
   });
-  it('월 근무일수 기준 급여', () => {
-    const raw = { hourly: '10000', hours: '8', mode: 'month', workDays: '22' };
-    expect(val('wage', raw, '세전 지급액')).toBe(2_080_000);
-    expect(val('wage', raw, '주휴수당')).toBe(320_000);
-    expect(val('wage', { ...raw, holidayWeeks: '5' }, '세전 지급액')).toBe(2_160_000);
-    expect(val('wage', { ...raw, hours: '2' }, '주휴수당')).toBe(0);
+  it('급여 실지급액: 시간제 주 15시간 미만 4대보험', () => {
+    const short = { hourly: '10000', monthHours: '50' };
+    expect(val('wage', short, '국민연금')).toBe(0);
+    expect(val('wage', short, '건강보험')).toBe(0);
+    expect(val('wage', short, '고용보험')).toBeGreaterThan(0);
+  });
+  it('주별 근무시간: 4주 평균으로 주휴수당 판단', () => {
+    const raw = { hourly: '11000', monthHours: '60', holidayMethod: 'weeks', week1: '12', week2: '18', week3: '10', week4: '20' };
+    expect(val('wage', raw, '4주 평균 주 근로시간')).toBe(15);
+    expect(val('wage', raw, '주휴수당')).toBe(132_000);
+    expect(val('wage', raw, '세전 지급액')).toBe(792_000);
+    expect(val('wage', { ...raw, holidayWeeks: '3' }, '주휴수당')).toBe(99_000);
+    expect(val('wage', { ...raw, week4: '19' }, '주휴수당')).toBe(0);
+    expect(run('wage', { ...raw, holidayWeeks: '5' }).status).toBe('error');
+    expect(val('wage', { hourly: '11000', monthHours: '32', holidayMethod: 'weeks', week1: '16', week2: '16' }, '주휴수당')).toBe(70_400);
+    expect(val('wage', { ...raw, week4: '0' }, '4주 평균 주 근로시간')).toBe(10);
   });
   it('급여 실지급액: 월급제 4대보험 / 3.3%', () => {
     const raw = { payType: 'monthly', salary: '2,500,000' };
@@ -138,31 +156,6 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(monthlyIncomeTax(3_000_000, 1, 0, 80).tax).toBe(59_480);
     expect(monthlyIncomeTax(1_060_000, 1, 0, 80).tax).toBe(0);
     expect(run('wage', { payType: 'monthly', salary: '3000000', family: '1', children: '1' }).status).toBe('error');
-  });
-  it('급여 실지급액: 시급제 주휴 포함·불포함, 주 15시간 미만', () => {
-    const raw = { hourly: '10000', hours: '8', days: '5', deduction: 'withholding' };
-    expect(val('wage', raw, '세전 지급액')).toBe(2_090_000);
-    expect(val('wage', { ...raw, holidayPay: 'exclude' }, '세전 지급액')).toBe(1_740_000);
-    expect(val('wage', { ...raw, holidayPay: 'exclude' }, '실지급액')).toBe(1_682_580);
-    const short = { hourly: '10000', hours: '4', days: '3' };
-    expect(val('wage', short, '국민연금')).toBe(0);
-    expect(val('wage', short, '건강보험')).toBe(0);
-    expect(val('wage', short, '고용보험')).toBeGreaterThan(0);
-  });
-  it('주별 근무시간: 4주 평균으로 주휴수당 판단', () => {
-    const raw = { hourly: '11000', mode: 'weeks', week1: '12', week2: '18', week3: '10', week4: '20' };
-    expect(val('wage', raw, '4주 평균 주 근로시간')).toBe(15);
-    expect(val('wage', raw, '주휴수당')).toBe(132_000);
-    expect(val('wage', raw, '세전 지급액')).toBe(792_000);
-    expect(val('wage', { ...raw, holidayWeeks: '3' }, '주휴수당')).toBe(99_000);
-    expect(val('wage', { ...raw, week4: '19' }, '주휴수당')).toBe(0);
-    expect(val('wage', { ...raw, week5: '8' }, '세전 지급액')).toBe(913_000);
-    expect(run('wage', { ...raw, holidayWeeks: '5' }).status).toBe('error');
-    // 4주 미만은 일한 기간의 평균, 0시간을 넣은 주는 평균에 들어간다
-    expect(val('wage', { hourly: '11000', mode: 'weeks', week1: '16', week2: '16' }, '주휴수당')).toBe(70_400);
-    expect(val('wage', { ...raw, week4: '0' }, '4주 평균 주 근로시간')).toBe(10);
-    // 월 60시간이어도 4주 평균 15시간이 안 될 수 있다
-    expect(val('wage', { hourly: '10000', hours: '3', mode: 'month', workDays: '20' }, '주휴수당')).toBe(0);
   });
   it('주휴수당', () => {
     expect(val('weekly-holiday-pay', { hourly: '10000', weekly: '20' }, '1주 주휴수당')).toBe(40_000);

@@ -127,6 +127,7 @@ function Declarative({ meta }: { meta: CalcMeta }) {
               <Fragment key={f.id}>
                 {f.group && <h3 className="group-title">{f.group}</h3>}
                 <FieldInput field={f} value={value} error={error} onChange={(v) => set(f.id, v)} />
+                {f.preview?.(raw) && <p className="preview"><span>{f.preview(raw)!.label}</span><strong>{f.preview(raw)!.value}</strong></p>}
               </Fragment>
             );
           })}
