@@ -9,7 +9,7 @@ export const ExternalLink = ({ url, children }: { url: string; children: React.R
 export default function Basis({ formula, basis, keys }: { formula: string[]; basis?: string[]; keys?: SourceKey[] }) {
   return (
     <>
-    <p><Link to="/glossary">용어설명 보기</Link></p>
+    <p className="tap-link"><Link to="/glossary">용어설명 보기</Link></p>
     <details className="card">
       <summary>계산식과 적용 기준</summary>
       <ul>{formula.map((f) => <li key={f}>{f}</li>)}</ul>
@@ -17,8 +17,8 @@ export default function Basis({ formula, basis, keys }: { formula: string[]; bas
       {keys && (
         <>
           <p>공식 출처 (최종 업데이트 {LAST_UPDATED})</p>
-          <ul>{keys.map((k) => <li key={k}><ExternalLink url={sources[k].url}>{sources[k].name}</ExternalLink> · 적용 {sources[k].effective}</li>)}</ul>
-          <Link to="/standards">적용 기준값 모두 보기</Link>
+          <ul className="tap-list">{keys.map((k) => <li key={k}><ExternalLink url={sources[k].url}>{sources[k].name}</ExternalLink> · 적용 {sources[k].effective}</li>)}</ul>
+          <p className="tap-link"><Link to="/standards">적용 기준값 모두 보기</Link></p>
         </>
       )}
       <p className="muted">이 결과는 참고용 추정치이며 세무·노무·법률 자문을 대신하지 않습니다.</p>

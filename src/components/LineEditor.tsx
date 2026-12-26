@@ -129,11 +129,13 @@ export default function LineList({ lines, onChange, materials, preps, allowPrep 
         if (!editing) {
           return (
             <div className="line" key={line.id}>
-              <button type="button" className="line-summary" aria-label={`${result.name} 수정`} onClick={() => setOpen([...open, line.id])}>
+              <button type="button" className="line-summary" onClick={() => setOpen([...open, line.id])}>
                 <strong>{result.name}</strong>
                 <span>{result.line.useQty}{unitTable[line.useUnit].label}</span>
                 <span>{line.kind === 'prep' ? '제조' : `${result.line.trim}%`}</span>
                 <strong>{result.cost === null ? '확인 필요' : formatValue(result.cost)}</strong>
+                {/* 화면 낭독기용: 보이는 내용 뒤에 동작을 읽는다 */}
+                <span className="sr-only"> 수정</span>
               </button>
             </div>
           );

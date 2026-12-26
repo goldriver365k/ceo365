@@ -105,10 +105,10 @@ check(await page.getByLabel('사업자 과세유형').count() === 0 && await pag
 await page.getByRole('button', { name: '예시 입력' }).click();
 const resultText = await page.locator('.result').innerText();
 for (const v of ['36.8%', '9,091원', '909원', '3,344원', '32.0%', '+4.8%p', '2,909원', '435원', '5,747원', '11,500원', '3%p 넘게 초과']) check(resultText.includes(v), `검증값 ${v}`);
-check((await page.locator('.line-summary').first().innerText()).replace(/\s+/g, ' ') === '돼지고기 180g 90% 2,400원', '식재료 요약');
+check((await page.locator('.line-summary').first().innerText()).replace(/\s+/g, ' ') === '돼지고기 180g 90% 2,400원 수정', '식재료 요약');
 check((await page.locator('.costbar').innerText()).includes('3,344원'), '하단 고정 원가');
 // 요약을 눌러 수정하면 실시간 반영, 음수 방지
-await page.getByRole('button', { name: '돼지고기 수정' }).click();
+await page.getByRole('button', { name: /^돼지고기.*수정$/ }).click();
 await page.getByLabel('투입량', { exact: true }).fill('90');
 check((await page.locator('.costbar').innerText()).includes('2,144원'), '실시간 계산');
 await page.getByLabel('투입량', { exact: true }).fill('-5');
@@ -120,7 +120,7 @@ check((await page.locator('.costbar').innerText()).includes('5,744원'), '식재
 await page.getByRole('button', { name: '삭제' }).first().click();
 check((await page.locator('.costbar').innerText()).includes('3,344원'), '식재료 삭제');
 // 단가표 등록 → 메뉴 저장 → 단가 변경 연동, 저장 이력 보존
-await page.getByRole('button', { name: '돼지고기 수정' }).click().catch(() => {});
+await page.getByRole('button', { name: /^돼지고기.*수정$/ }).click().catch(() => {});
 await page.getByText('상세 설정 (투입량 기준·조리 수율)').first().click();
 await page.getByRole('button', { name: '식재료 단가표에 등록' }).first().click();
 await page.getByRole('button', { name: '메뉴 저장' }).click();
