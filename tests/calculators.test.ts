@@ -1,3 +1,4 @@
+import { monthlyIncomeTax, tableTax } from '../src/calc/incomeTax';
 import { describe, expect, it } from 'vitest';
 import { addCommas, formatValue, parseNumber } from '../src/calc/format';
 import { exampleRaw, initialRaw, runCalculator, visibleFields } from '../src/calc/run';
@@ -119,9 +120,24 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('wage', raw, '건강보험', 2026)).toBe(89_870);
     expect(val('wage', raw, '장기요양', 2026)).toBe(11_810);
     expect(val('wage', raw, '고용보험', 2026)).toBe(22_500);
-    expect(val('wage', raw, '실지급액', 2026)).toBe(2_257_070);
-    expect(val('wage', { ...raw, incomeTax: '30000' }, '실지급액', 2026)).toBe(2_227_070);
+    expect(val('wage', raw, '근로소득세', 2026)).toBe(35_600);
+    expect(val('wage', raw, '지방소득세', 2026)).toBe(3_560);
+    expect(val('wage', raw, '실지급액', 2026)).toBe(2_217_910);
     expect(val('wage', { ...raw, deduction: 'withholding' }, '실지급액')).toBe(2_417_500);
+  });
+  it('근로소득 간이세액표', () => {
+    expect(tableTax(770_000, 1)).toBe(0);
+    expect(tableTax(1_060_000, 1)).toBe(1_040);
+    expect(tableTax(3_000_000, 1)).toBe(74_350);
+    expect(tableTax(3_000_000, 4)).toBe(26_690);
+    expect(tableTax(10_000_000, 1)).toBe(1_507_400);
+    expect(tableTax(12_000_000, 1)).toBe(1_507_400 + 686_000 + 25_000);
+    expect(tableTax(100_000_000, 1)).toBe(1_507_400 + 31_034_600 + 5_850_000);
+    // 자녀 1명 20,830원 공제, 80% 선택, 1천원 미만은 징수하지 않음
+    expect(monthlyIncomeTax(3_000_000, 4, 1, 100)).toEqual({ tax: 5_860, local: 580 });
+    expect(monthlyIncomeTax(3_000_000, 1, 0, 80).tax).toBe(59_480);
+    expect(monthlyIncomeTax(1_060_000, 1, 0, 80).tax).toBe(0);
+    expect(run('wage', { payType: 'monthly', salary: '3000000', family: '1', children: '1' }).status).toBe('error');
   });
   it('급여 실지급액: 시급제 주휴 포함·불포함, 주 15시간 미만', () => {
     const raw = { hourly: '10000', hours: '8', days: '5', deduction: 'withholding' };

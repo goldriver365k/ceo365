@@ -1,4 +1,5 @@
 import { floor10, insurance, pct } from '../calc/common';
+import { monthlyIncomeTax } from '../calc/incomeTax';
 import { holidayHours, WEEKS } from '../calc/staff';
 import { CalcError, type Calculator, type Field, type Values, type Ctx, type Raw, type Result } from '../calc/types';
 import { businessWithholding, employerStabilityRates } from '../data/standards';
@@ -31,7 +32,9 @@ export const laborCalculators: Record<string, Calculator> = {
       num('holidayWeeks', '주휴수당 받는 주 수', '주', 4, { optional: true, max: 5, showIf: (raw) => isHourly(raw) && raw.mode === 'month' && raw.holidayPay !== 'exclude', help: '비워두면 4주로 계산합니다. 개근한 주 수를 넣으세요.' }),
       select('deduction', '공제 방식', [{ value: 'insurance', label: '4대보험' }, { value: 'withholding', label: '3.3% 원천징수' }]),
       won('nonTaxable', '비과세 금액(식대 등)', 0, { optional: true, example: '', showIf: isInsured, help: '월급에 들어 있는 비과세 금액. 보험료 계산에서 뺍니다.' }),
-      won('incomeTax', '근로소득세·지방소득세', 0, { optional: true, example: '', showIf: isInsured, help: '홈택스 간이세액표로 확인한 금액을 넣으면 함께 공제합니다.' }),
+      num('family', '공제대상가족 수(본인 포함)', '명', 1, { positive: true, optional: true, initial: '1', max: 11, showIf: isInsured, help: '본인·배우자 포함. 혼자면 1명' }),
+      num('children', '그중 8~20세 자녀 수', '명', 0, { optional: true, max: 10, showIf: isInsured }),
+      select('taxRatio', '소득세 원천징수 비율', [{ value: '100', label: '100% (기본)' }, { value: '80', label: '80%' }, { value: '120', label: '120%' }], { showIf: isInsured }),
     ],
     compute: (v, ctx) => {
       const { std } = ctx;
@@ -92,11 +95,15 @@ export const laborCalculators: Record<string, Calculator> = {
         const short = !monthlyPaid && weekly < 15;
         const base = Math.max(0, gross - v.n('nonTaxable'));
         const i = insurance(base, std, { unemploymentRate: std.employment.unemployment, stabilityRate: 0, accidentRate: 0, pension: !short, health: !short, employment: true });
-        const incomeTax = v.n('incomeTax');
-        total = i.employee + incomeTax;
-        deductions.push(r('국민연금', i.pension), r('건강보험', i.health), r('장기요양', i.care), r('고용보험', i.employment), r('근로소득세·지방소득세', incomeTax));
+        const family = v.has('family') ? v.n('family') : 1;
+        const children = v.n('children');
+        if (!Number.isInteger(family) || !Number.isInteger(children)) throw new CalcError('가족 수와 자녀 수는 정수로 입력하세요.');
+        if (children >= family) throw new CalcError('자녀 수는 본인을 포함한 공제대상가족 수보다 적어야 합니다.');
+        const t = monthlyIncomeTax(base, family, children, Number(v.s('taxRatio')) || 100);
+        total = i.employee + t.tax + t.local;
+        deductions.push(r('국민연금', i.pension), r('건강보험', i.health), r('장기요양', i.care), r('고용보험', i.employment), r('근로소득세', t.tax), r('지방소득세', t.local));
         if (short) insights.push('주 15시간 미만은 국민연금·건강보험을 빼고 계산했습니다. 고용보험은 3개월 미만으로 일하면 제외될 수 있습니다.');
-        if (!v.has('incomeTax')) insights.push('근로소득세는 입력하지 않아 빼지 않았습니다. 실제 지급액은 그만큼 줄어듭니다.');
+        insights.push('근로소득세는 간이세액표 기준의 매달 원천징수액입니다. 최종 세금은 연말정산에서 정산합니다.');
         if (std.employment.note) insights.push(std.employment.note);
       }
 
@@ -110,10 +117,12 @@ export const laborCalculators: Record<string, Calculator> = {
       '주 근무일수: 세전 = 시급 × 월 유급시간(주 근로+주휴시간 × 365÷7÷12, 올림)',
       '월 근무일수: 세전 = 시급 × (근무일수 × 하루 근로시간 + 주휴시간 × 주휴 주 수)',
       '4대보험: 근로자 부담분(국민연금·건강·장기요양·고용보험), 항목별 10원 미만 절사',
+      '근로소득세: 간이세액표(비과세를 뺀 월급여·공제대상가족 수) − 8~20세 자녀 공제, 선택 비율 적용, 1천원 미만은 0원',
+      '지방소득세 = 근로소득세의 10%',
       '3.3%: 소득세 3% + 지방소득세(소득세의 10%)',
     ],
     basis: ['주 40시간이면 월 209시간입니다.', '월 근무일수 방식의 주 근로시간은 근무일수 ÷ 4주 평균으로 보고 40시간까지 인정합니다.', '산재보험료는 사업주가 부담하므로 직원 급여에서 빼지 않습니다.'],
-    sources: ['minimumWage', 'labor', 'pension', 'health', 'employment', 'withholding'],
+    sources: ['minimumWage', 'labor', 'pension', 'health', 'employment', 'earnedTax', 'withholding'],
   },
   'weekly-holiday-pay': {
     usesYear: true,
