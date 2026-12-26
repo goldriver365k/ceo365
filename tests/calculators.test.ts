@@ -83,13 +83,13 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('target-sales', old, '목표 월매출')).toBeCloseTo(20_000_000);
   });
   it('직원 정보로 인건비 계산', () => {
-    const raw = { rentType: 'fixed', laborMode: 'calc', spendMode: 'direct', openHours: '12', ownerHours: '10', ownerInclude: 'yes', ownerWage: '10,000', ftCount: '1', ftPay: '2,400,000', ptCount: '2', ptWage: '10,000', ptHours: '5', ptDays: '5', burden: 'no', variable: '40', spend: '12,000', days: '26' };
+    const raw = { rentType: 'fixed', laborMode: 'calc', spendMode: 'direct', openHours: '12', ownerHours: '10', ownerInclude: 'yes', ownerWage: '10,000', ftCount: '1', ftPay: '2,400,000', ptCount: '2', ptWage: '10,000', ptMonthHours: '217', burden: 'no', variable: '40', spend: '12,000', days: '26' };
     expect(val('break-even', raw, '점주 인건비')).toBe(2_600_000);
-    expect(val('break-even', raw, '아르바이트 급여(주휴 포함)')).toBe(2 * 131 * 10_000);
-    expect(val('break-even', raw, '인건비')).toBe(2_600_000 + 2_400_000 + 2_620_000);
+    expect(val('break-even', raw, '아르바이트 급여(주휴 포함)')).toBe(2 * 1_302_000);
+    expect(val('break-even', raw, '인건비')).toBe(2_600_000 + 2_400_000 + 2_604_000);
     expect(val('break-even', { ...raw, ownerInclude: 'no' }, '점주 인건비')).toBe(0);
-    expect(val('break-even', { ...raw, burden: 'yes' }, '4대보험·퇴직금') as number).toBeGreaterThan((2_400_000 + 2_620_000) / 12);
-    const short = { ...raw, burden: 'yes', ftCount: '0', ptHours: '2' };
+    expect(val('break-even', { ...raw, burden: 'yes' }, '4대보험·퇴직금') as number).toBeGreaterThan((2_400_000 + 2_604_000) / 12);
+    const short = { ...raw, burden: 'yes', ftCount: '0', ptMonthHours: '80' };
     expect(val('break-even', short, '4대보험·퇴직금')).toBe(0);
   });
   it('평균 객단가 = 기간 매출 ÷ 영수증 발행 수', () => {

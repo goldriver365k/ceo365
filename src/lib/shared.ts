@@ -1,6 +1,6 @@
 // 계산기끼리 같은 자료를 함께 쓴다. '결과 저장'한 값을 매장별로 모아 두고, 다른 계산기의 빈칸을 채운다.
 import { parseNumber } from '../calc/format';
-import { legacyCosts } from '../calc/legacyCosts';
+import { legacyCosts, ptMonthly } from '../calc/legacyCosts';
 import { costIds } from './costForm';
 import { variableLines, type Statement, type StatementForm } from '../calc/statement';
 import { read, subscribe, write, getStore } from './storage';
@@ -46,7 +46,7 @@ const maps: Record<string, Record<string, string>> = {
 };
 
 /** 고정비·인건비 칸은 화면이 달라도 같은 이름 */
-const costMap = Object.fromEntries(['rentType', 'rent', 'rentRate', 'mgmt', 'electric', 'water', 'gas', 'waste', 'internet', 'extras', 'laborMode', 'labor', 'openHours', 'ownerHours', 'ownerInclude', 'ownerWage', 'ftCount', 'ftPay', 'ptCount', 'ptWage', 'ptHours', 'ptDays', 'burden', 'accident'].map((k) => [k, k]));
+const costMap = Object.fromEntries(['rentType', 'rent', 'rentRate', 'mgmt', 'electric', 'water', 'gas', 'waste', 'internet', 'extras', 'laborMode', 'labor', 'openHours', 'ownerHours', 'ownerInclude', 'ownerWage', 'ftCount', 'ftPay', 'ptCount', 'ptWage', 'ptMonthHours', 'burden', 'accident'].map((k) => [k, k]));
 const fixedMap: Record<string, string> = { ...costMap, variable: 'variableRate', days: 'days', spendMode: 'spendMode', spend: 'avgSpend', periodSales: 'monthlySales', receipts: 'receipts' };
 const profitMap: Record<string, string> = { ...costMap, sales: 'monthlySales', days: 'days', avgSpend: 'avgSpend', food: 'food', card: 'card', delivery: 'delivery', royalty: 'royalty', deliveryShare: 'deliveryShare' };
 const isFixed = (slug: string) => slug === 'break-even' || slug === 'target-sales';
@@ -60,7 +60,7 @@ const rentSum = (p: Pool) => (p.rentType === 'rate' ? 0 : num(p.rent)) + num(p.m
 
 /** 저장한 값을 공유 자료에 반영한다. computed: 계산으로 나온 값(인건비, 객단가 등) */
 export const merge = (pool: Pool, slug: string, raw: Raw, visible: string[], computed: Record<string, number | undefined> = {}): Pool => {
-  const next = { ...pool };
+  const next = { ...ptMonthly(pool) };
   const set = (key: string, value: string) => { if (value) next[key] = value; else delete next[key]; };
   for (const [field, key] of Object.entries(mapOf(slug))) {
     if (!visible.includes(field)) continue;
@@ -85,7 +85,8 @@ export const merge = (pool: Pool, slug: string, raw: Raw, visible: string[], com
 };
 
 /** 공유 자료로 채울 수 있는 칸 */
-export const fill = (pool: Pool, slug: string): Raw => {
+export const fill = (saved: Pool, slug: string): Raw => {
+  const pool = ptMonthly(saved);
   const out: Raw = {};
   const put = (field: string, value: string | undefined) => { if (value) out[field] = value; };
   for (const [field, key] of Object.entries(mapOf(slug))) put(field, pool[key]);
@@ -104,7 +105,7 @@ export const saveShared = (slug: string, raw: Raw, visible: string[], computed?:
   write('shared', { ...book(), [getStore().id]: merge(getShared(), slug, raw, visible, computed) });
 /** 첫 화면 손익계산서를 공유 자료에 반영한다. 손익계산서에서 지운 값은 함께 지운다 */
 export const mergeStatement = (pool: Pool, prev: StatementForm, form: StatementForm, st: Statement | null): Pool => {
-  const next = { ...pool };
+  const next = { ...ptMonthly(pool) };
   const set = (key: string, value: string | undefined) => { if (value) next[key] = value; else delete next[key]; };
   // 고정비·인건비: 첫 화면은 공유 자료를 불러와 보여 주므로 그대로 덮어쓴다
   for (const id of costIds) set(id, form[id]);

@@ -1,3 +1,4 @@
+import { ptMonthly } from '../calc/legacyCosts';
 import { breakEvenSales, ceil, pct } from '../calc/common';
 import { staffCost } from '../calc/staff';
 import type { YearStandard } from '../data/standards';
@@ -42,8 +43,7 @@ const fixedFields = (): Field[] => [
   won('ftPay', '정규직 1인 월급(세전)', 2700000, { optional: true, showIf: byStaff }),
   num('ptCount', '아르바이트 인원', '명', 2, { optional: true, max: 100, showIf: byStaff }),
   won('ptWage', '아르바이트 시급', 0, { optional: true, example: '', showIf: byStaff, help: '비워두면 선택한 연도의 최저임금으로 계산합니다.' }),
-  num('ptHours', '아르바이트 1인 하루 근무시간', '시간', 5, { optional: true, max: 24, showIf: byStaff }),
-  num('ptDays', '아르바이트 1인 주 근무일수', '일', 5, { optional: true, max: 7, showIf: byStaff }),
+  num('ptMonthHours', '아르바이트 월 총 근무시간', '시간', 220, { optional: true, max: 20000, showIf: byStaff, help: '아르바이트 전원의 한 달 근무시간 합계. 인원으로 똑같이 나눠 1인당 주휴수당·4대보험을 판단합니다.' }),
   select('burden', '4대보험·퇴직금', [{ value: 'yes', label: '포함' }, { value: 'no', label: '포함하지 않음' }], { showIf: byStaff }),
   pc('accident', '산재보험료율(업종별)', 0.8, { optional: true, showIf: (raw) => byStaff(raw) && raw.burden !== 'no' }),
 ];
@@ -51,7 +51,7 @@ const fixedFields = (): Field[] => [
 const migrateFixed = ({ fixed, ...old }: Raw): Raw => {
   // 방식 선택이 없던 기록은 직접 입력으로 읽는다
   const menu: Raw = old.spendMode === 'menu' ? { spend: String(Math.round(averagePrice(old.menus) * (parseNumber(old.perPerson ?? '') || 1))), spendMode: 'direct' } : {};
-  const raw: Raw = { ...old, laborMode: old.laborMode || 'direct', spendMode: old.spendMode || 'direct', ...menu };
+  const raw: Raw = { ...ptMonthly(old), laborMode: old.laborMode || 'direct', spendMode: old.spendMode || 'direct', ...menu };
   return fixed && !raw.extras ? { ...raw, rent: '', mgmt: '', electric: '', water: '', gas: '', waste: '', internet: '', labor: raw.labor ?? '', extras: JSON.stringify([{ name: '이전 기록의 고정비', amount: fixed }]) } : raw;
 };
 /** 직원 정보 칸의 값으로 월 인건비를 계산 */
@@ -59,7 +59,7 @@ export const staffOf = (v: Pick<Values, 'n' | 's'>, std: YearStandard) => staffC
   days: v.n('days'), openHours: v.n('openHours'),
   ownerHours: v.n('ownerHours'), ownerInclude: v.s('ownerInclude') !== 'no', ownerWage: v.n('ownerWage'),
   ftCount: v.n('ftCount'), ftPay: v.n('ftPay'),
-  ptCount: v.n('ptCount'), ptWage: v.n('ptWage'), ptHours: v.n('ptHours'), ptDays: v.n('ptDays'),
+  ptCount: v.n('ptCount'), ptWage: v.n('ptWage'), ptMonthHours: v.n('ptMonthHours'),
   burden: v.s('burden') !== 'no', accidentRate: v.n('accident'),
 }, std);
 /** 인건비 입력 칸(방식 선택 포함) */
@@ -89,7 +89,7 @@ const fixedCosts = (v: Values, std: YearStandard) => {
     rows.push(r('점주 인건비', staff.owner, { section }), r('정규직 급여', staff.ft, { section }), r('아르바이트 급여(주휴 포함)', staff.pt, { section }), r('4대보험·퇴직금', staff.burden, { section }));
     if (staff.headcount !== null) rows.push(rn('영업시간 중 평균 근무 인원', Math.round(staff.headcount * 10) / 10, '명', { section }));
     if (labor === 0) warnings.push('⚠ 인건비가 0원입니다. 점주 근무시간이나 직원 정보를 입력해 주세요.');
-    if ((v.n('ftCount') > 0 && !v.n('ftPay')) || (v.n('ptCount') > 0 && !(v.n('ptHours') && v.n('ptDays')))) warnings.push('⚠ 직원의 월급 또는 근무시간·일수가 비어 있어 인건비에서 빠졌습니다.');
+    if ((v.n('ftCount') > 0 && !v.n('ftPay')) || (v.n('ptCount') > 0 && !v.n('ptMonthHours'))) warnings.push('⚠ 직원의 월급 또는 근무시간이 비어 있어 인건비에서 빠졌습니다.');
     if (std.employment.note) warnings.push(std.employment.note);
   } else if (!v.has('labor')) warnings.push('⚠ 인건비를 입력하지 않았습니다. 직원이 있다면 넣어야 매출 기준이 정확합니다.');
   return { byRate, rentRate, total, rows, warnings };
@@ -118,7 +118,7 @@ export const profitCalculators: Record<string, Calculator> = {
         insights: [...warnings, `하루에 ${count}건, 매출 ${w(daily)} 이상이면 본전입니다.`, '이보다 매출이 적으면 고정비를 충당하기 어렵습니다.'],
       };
     },
-    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(주휴 포함) + 사업주 4대보험·퇴직금(월급의 1/12)', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '객단가 = 기간 매출 ÷ 영수증 발행 수', '하루 필요 판매 건수 = 일매출 ÷ 객단가 (올림)'],
+    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(월 총 근무시간 × 시급 + 주휴수당) + 사업주 4대보험·퇴직금(월급의 1/12)', '손익분기 매출 = 월 고정비 ÷ (1 − 변동비율 − 임대 수수료율)', '객단가 = 기간 매출 ÷ 영수증 발행 수', '하루 필요 판매 건수 = 일매출 ÷ 객단가 (올림)'],
   },
   'target-sales': {
     usesYear: true,
@@ -139,7 +139,7 @@ export const profitCalculators: Record<string, Calculator> = {
       if (byRate) results.push(r('목표 매출의 임대 수수료', (sales * rentRate) / 100));
       return { results, insights: [...warnings, '목표 이익은 소득세를 내기 전 영업이익 기준입니다.'] };
     },
-    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(주휴 포함) + 사업주 4대보험·퇴직금(월급의 1/12)', '목표 매출 = (월 고정비 + 목표이익) ÷ (1 − 변동비율 − 임대 수수료율)'],
+    formula: ['월 고정비 = 임대료 + 관리비 + 유틸리티 + 추가 항목 + 인건비', '직원 정보 계산: 점주 시간×영업일수×시급 + 정규직 월급 + 아르바이트 급여(월 총 근무시간 × 시급 + 주휴수당) + 사업주 4대보험·퇴직금(월급의 1/12)', '목표 매출 = (월 고정비 + 목표이익) ÷ (1 − 변동비율 − 임대 수수료율)'],
   },
   'required-customers': {
     fields: [won('sales', '월 목표 매출', 25000000, { positive: true }), spend(), days(), num('hours', '하루 영업시간', '시간', 10, { optional: true, max: 24, storeKey: 'dailyHours' })],

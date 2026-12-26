@@ -21,7 +21,7 @@ const startForm = (): StatementForm => {
   const saved = read('home', none)[getStore().id];
   const old = legacyCosts(saved?.form ?? {});
   const kept: Record<string, string> = saved?.month === month ? old : Object.fromEntries(['vat', 'days', ...costIds].map((id) => [id, old[id] ?? '']));
-  const shared = getShared();
+  const shared = legacyCosts(getShared());
   const fromShared = costIds.some((id) => shared[id]) ? Object.fromEntries(costIds.map((id) => [id, shared[id] ?? ''])) : {};
   const form: Record<string, string> & { start?: string } = { start: `${month}-01`, end: now, ...kept, ...fromShared };
   return {

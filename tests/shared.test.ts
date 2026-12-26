@@ -1,3 +1,4 @@
+import { ptMonthly } from '../src/calc/legacyCosts';
 import { initialRaw, runCalculator } from '../src/calc/run';
 import { definitions } from '../src/calculators';
 import { defaultYear, standards } from '../src/data/standards';
@@ -67,8 +68,13 @@ describe('첫 화면 손익계산서', () => {
     expect(fill(pool, 'break-even')).toMatchObject({ laborMode: 'calc', ftCount: '2', ftPay: '2,500,000' });
     expect(fill(pool, 'monthly-profit').labor).toBe('7,000,000');
   });
+  it('예전의 하루 근무시간·주 근무일수는 월 총 근무시간으로 바꿔 읽는다', () => {
+    const old = { ptCount: '2', ptHours: '5', ptDays: '5' };
+    expect(ptMonthly(old)).toEqual({ ptCount: '2', ptMonthHours: '217.3' });
+    expect(fill(old, 'break-even').ptMonthHours).toBe('217.3');
+  });
   it('손익계산서와 손익분기점의 계산식이 같다 (수수료 방식 임대료 포함)', () => {
-    const raw = { start: '2026-11-01', end: '2026-11-30', days: '26', sales: '30,000,000', receipts: '2,500', food: '10,500,000', rentType: 'rate', rentRate: '10', mgmt: '200,000', electric: '400,000', waste: '50,000', extras: '[{"name":"보험료","amount":"100,000"}]', laborMode: 'calc', ownerHours: '10', ftCount: '1', ftPay: '2,700,000', ptCount: '2', ptHours: '5', ptDays: '5' } as StatementForm;
+    const raw = { start: '2026-11-01', end: '2026-11-30', days: '26', sales: '30,000,000', receipts: '2,500', food: '10,500,000', rentType: 'rate', rentRate: '10', mgmt: '200,000', electric: '400,000', waste: '50,000', extras: '[{"name":"보험료","amount":"100,000"}]', laborMode: 'calc', ownerHours: '10', ftCount: '1', ftPay: '2,700,000', ptCount: '2', ptMonthHours: '217' } as StatementForm;
     const st = statement(raw)!;
     const pool = mergeStatement({}, raw, raw, st);
     const calc = definitions['break-even'];
