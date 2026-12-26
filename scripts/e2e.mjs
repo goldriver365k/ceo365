@@ -215,10 +215,14 @@ check(await page.getByLabel('월매출').inputValue() === '' && await page.locat
 await page.goto(`${base}/`);
 await page.getByLabel('시작일').fill('2026-11-01');
 await page.getByLabel('마지막 날').fill('2026-11-10');
+await page.getByLabel('매출 금액 기준').selectOption('excl');
 await page.getByLabel('기간 매출').fill('10000000');
 await page.getByLabel('고객수(영수증 발행 수)').fill('800');
 await page.getByLabel('임대료', { exact: true }).fill('2000000');
 check((await page.locator('.statement').innerText()).includes('28,000,000원'), '월 예상 손익');
+await page.getByLabel('매출 금액 기준').selectOption('incl');
+check((await page.locator('.statement').innerText()).includes('27,272,727'), '부가세 포함 매출');
+await page.getByLabel('매출 금액 기준').selectOption('excl');
 check(await page.getByRole('heading', { name: '우리 매장 한 달 예상 손익계산서' }).count() === 1, '예상 손익계산서 제목');
 await page.getByLabel('마지막 날').fill('2026-11-30');
 check(await page.getByRole('heading', { name: '우리 매장 이번 달 손익계산서' }).count() === 1, '한 달 자료 제목');

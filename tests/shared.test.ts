@@ -40,6 +40,13 @@ describe('첫 화면 손익계산서', () => {
     expect(statement({ ...form, end: '2026-10-30' })).toBeNull();
     expect(statement({ ...form, sales: '' })).toBeNull();
   });
+  it('부가세 포함 매출은 공급가액으로 바꾼다', () => {
+    const incl = { ...form, sales: '11,000,000', vat: 'incl' } as StatementForm;
+    expect(statement(incl)!.actual.sales).toBeCloseTo(10_000_000);
+    expect(statement(incl)!.month.sales).toBeCloseTo(30_000_000);
+    expect(statement(incl)!.avgSpend).toBeCloseTo(12_500);
+    expect(statement({ ...incl, vat: 'excl' } as StatementForm)!.actual.sales).toBe(11_000_000);
+  });
   it('모든 계산기에 반영하고, 지운 값은 함께 지운다', () => {
     const pool = mergeStatement({}, form, form, st);
     expect(fill(pool, 'monthly-profit')).toMatchObject({ sales: '30,000,000', days: '26', avgSpend: '12,500', food: '10,500,000', labor: '8,000,000', rent: '2,200,000' });

@@ -23,10 +23,13 @@ export const periodOf = (start: string, end: string) => {
   return { days: Math.round((b - a) / DAY) + 1, monthDays };
 };
 
+export const supplyOf = (sales: number, vat?: string) => (vat === 'incl' ? sales / 1.1 : sales);
+
 export const statement = (form: StatementForm) => {
   const period = periodOf(form.start, form.end);
   const n = (k: string) => parseNumber(form[k] ?? '') || 0;
-  const sales = n('sales');
+  // 부가세 포함 금액이면 1/11을 뺀 공급가액으로 손익을 계산한다
+  const sales = supplyOf(n('sales'), form.vat);
   if (!period || !(sales > 0)) return null;
   // 한 달 예상 = 기간 값 × (그 달 일수 ÷ 입력 일수)
   const factor = period.monthDays / period.days;

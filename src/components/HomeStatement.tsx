@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addCommas, parseNumber } from '../calc/format';
-import { fixedLines, periodOf, statement, variableLines, type StatementForm } from '../calc/statement';
+import { fixedLines, periodOf, statement, supplyOf, variableLines, type StatementForm } from '../calc/statement';
 import { getShared, saveStatement, staffIds } from '../lib/shared';
 import { validateField, visibleFields } from '../calc/run';
 import { laborFields, staffOf } from '../calculators/profit';
@@ -21,14 +21,16 @@ const startForm = (): StatementForm => {
   const now = today(), month = now.slice(0, 7);
   const saved = read('home', none)[getStore().id];
   // 인건비 방식: 이전에 금액을 넣었으면 직접 입력, 아니면 직원 정보로 계산
-  const withLabor = (form: StatementForm): StatementForm => {
+  const withVat = (form: StatementForm): StatementForm => (form.vat ? form : ({ ...form, vat: form.sales ? 'excl' : 'incl' } as StatementForm));
+  const withLabor = (input: StatementForm): StatementForm => {
+    const form = withVat(input);
     if (form.laborMode) return form;
     if (form.labor) return { ...form, laborMode: 'direct' };
     const shared = getShared();
     return { ...Object.fromEntries(staffIds.map((id) => [id, shared[id] ?? ''])), ...form, laborMode: 'calc' } as StatementForm;
   };
   if (saved?.month === month) return withLabor(saved.form);
-  const keep = Object.fromEntries([...fixedLines.map(([id]) => id), 'laborMode', ...staffIds].map((id) => [id, saved?.form[id] ?? '']));
+  const keep = Object.fromEntries([...fixedLines.map(([id]) => id), 'laborMode', 'vat', ...staffIds].map((id) => [id, saved?.form[id] ?? '']));
   return withLabor({ ...keep, start: `${month}-01`, end: now, days: saved?.form.days || getShared().days || getStore().businessDays || '26' } as StatementForm);
 };
 
@@ -84,19 +86,28 @@ export default function HomeStatement() {
     <tr key={label} className={strong ? 'strong' : undefined}><th scope="row">{label}</th><td>{won(a)}</td><td>{won(b)}</td><td>{percent(b, sales)}</td></tr>
   );
   const receipts = parseNumber(form.receipts ?? '') || 0, sales = parseNumber(form.sales ?? '') || 0;
+  const supply = supplyOf(sales, form.vat);
 
   return (
     <section className="card store-sales" aria-labelledby="statement-title">
       <h2 id="statement-title">우리 매장 {period && period.days < period.monthDays ? '한 달 예상 손익계산서' : '이번 달 손익계산서'}</h2>
       <div className="two">{date('start', '시작일')}{date('end', '마지막 날')}</div>
       <p className="muted">{period ? `${period.days}일 자료${period.days < period.monthDays ? ` → 한 달(${period.monthDays}일) 예상으로 계산합니다.` : '입니다.'}` : '마지막 날은 시작일과 같거나 뒤여야 합니다.'}</p>
-      {input('sales', '기간 매출', '원')}
+      <div className="field">
+        <label htmlFor="home-vat">매출 금액 기준</label>
+        <select id="home-vat" value={form.vat} onChange={(e) => set('vat', e.target.value)}>
+          <option value="incl">부가세 포함 금액</option>
+          <option value="excl">부가세 제외 금액</option>
+        </select>
+        <small>간이·면세 사업자는 ‘부가세 제외 금액’을 고르면 입력한 그대로 계산합니다.</small>
+      </div>
+      {input('sales', '기간 매출', '원', form.vat === 'incl' && sales > 0 && !errorOf('sales') ? `부가세 제외 ${won(supply)}원 · 부가세 ${won(sales - supply)}원` : undefined)}
       {input('receipts', '고객수(영수증 발행 수)', '건')}
-      <p className="home-spend">객단가 <b>{sales > 0 && receipts > 0 ? `${won(sales / receipts)}원` : '-'}</b></p>
+      <p className="home-spend">객단가(부가세 제외) <b>{sales > 0 && receipts > 0 ? `${won(supply / receipts)}원` : '-'}</b></p>
       {input('days', '월 영업일수', '일')}
       <h3 className="group-title">변동비 (기간 동안 쓴 금액)</h3>
-      {variableLines.map(([id, label]) => input(id, label, '원', sales > 0 && form[id] && !errorOf(id) ? `매출의 ${percent(parseNumber(form[id]) ?? 0, sales)}` : undefined))}
-      <p className="home-spend">변동비율 <b>{sales > 0 ? percent(variableLines.reduce((sum, [id]) => sum + (parseNumber(form[id] ?? '') || 0), 0), sales) : '-'}</b></p>
+      {variableLines.map(([id, label]) => input(id, label, '원', sales > 0 && form[id] && !errorOf(id) ? `매출의 ${percent(parseNumber(form[id]) ?? 0, supply)}` : undefined))}
+      <p className="home-spend">변동비율 <b>{sales > 0 ? percent(variableLines.reduce((sum, [id]) => sum + (parseNumber(form[id] ?? '') || 0), 0), supply) : '-'}</b></p>
       <h3 className="group-title">고정비 (한 달 금액)</h3>
       {fixedLines.filter(([id]) => id !== 'labor').map(([id, label]) => input(id, label, '원'))}
       <h3 className="group-title">인건비 (매장 총인건비)</h3>
@@ -124,7 +135,7 @@ export default function HomeStatement() {
           <p className="muted">
             {[s.receipts !== null && `월 예상 고객 ${won(s.receipts)}건`, s.bep !== null && s.month.fixed > 0 && `손익분기 월매출 ${won(s.bep)}원`].filter(Boolean).join(' · ')}
           </p>
-          <p className="muted">입력하지 않은 비용은 0원입니다. 소득세·대출 원금은 빼기 전 금액입니다.</p>
+          <p className="muted">매출은 부가세를 뺀 금액입니다. 비용도 부가세를 뺀 금액으로 넣으면 더 정확합니다. 입력하지 않은 비용은 0원입니다. 소득세·대출 원금은 빼기 전 금액입니다.</p>
         </div>
       ) : <p className="muted">매출을 입력하면 손익계산서가 만들어집니다.</p>}
       <p className="muted">{failed ? '기기 저장 공간을 사용할 수 없어 저장하지 못했습니다.' : '입력한 값은 이 기기에 저장되고 계산기에 자동으로 채워집니다.'}</p>
