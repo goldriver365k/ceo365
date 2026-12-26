@@ -192,8 +192,9 @@ details.card summary { min-height: 36px; }
 }
 /* 좁은 화면에서는 설명이 잘 읽히도록 화살표를 숨긴다 */
 @media (max-width: 719px) { .list a > svg.go { display: none; } .list a { gap: 12px; padding: 14px 4px 14px 14px; } }
-/* 좁은 화면(400px 이하): 이름이 길어져 뒤로가기·설정과 한 줄에 들어가도록 CEO365 표시를 숨긴다 */
-@media (max-width: 400px) { .brand small { display: none; } .brand { padding-right: 10px; gap: 8px; } }
+/* 아주 좁은 화면(359px 이하): 뒤로가기·설정과 한 줄에 들어가도록 CEO365 표시를 숨긴다 */
+@media (max-width: 400px) { .brand { padding-right: 4px; gap: 8px; } }
+@media (max-width: 359px) { .brand small { display: none; } }
 
 /* 홈: 짧은 제목 + 검색 바로가기(누르면 전체 계산기의 검색창으로) */
 .intro { padding: 10px 0 0; }
@@ -391,3 +392,6 @@ section > details.card:last-child { border-radius: 0 0 var(--radius) var(--radiu
 /* 가져온 값을 지우는 버튼은 눈에 띄게 붉은색 */
 .btn.danger { background: var(--loss); border-color: var(--loss); color: var(--on-primary); }
 .btn.danger:hover { background: var(--loss); color: var(--on-primary); filter: brightness(.9); }
+/* 홈 상단: 부제목 + 슬로건 */
+.intro .subtitle { margin: 8px 0 2px; font-size: .9375rem; font-weight: 700; color: var(--primary-strong); }
+.intro h1 { margin-top: 0; text-wrap: balance; }

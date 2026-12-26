@@ -1,7 +1,7 @@
 import { calculators, categories, supportPages } from '../data/catalog';
 import { isToss } from '../platform';
 
-const BRAND = '사장님계산기';
+const BRAND = '사장님 계산기';
 
 export const pageMeta = (path: string): [title: string, description: string] => {
   const [, a, b] = path.split('/');
@@ -16,7 +16,7 @@ export const pageMeta = (path: string): [title: string, description: string] => 
   if (a === 'calculators') return [`전체 계산기 | ${BRAND}`, '소상공인·외식업 사장님을 위한 50가지 경영 계산기.'];
   if (a === 'glossary') return [`용어설명 | ${BRAND}`, '계산기에서 쓰는 경영·세무·노무 용어를 가나다 순으로 풀이합니다.'];
   if (a === 'standards') return [`계산 기준·출처 | ${BRAND}`, '최저임금, 4대보험, 세금 등 계산에 적용한 기준과 공식 출처입니다.'];
-  return [`${BRAND} – 사장님의 성공을 함께합니다 | CEO365`, '메뉴 원가, 인건비, 손익분기점, 배달 마진까지. 계산부터 매장 경영까지 돕는 무료 계산기.'];
+  return [`${BRAND} – 외식업 사장님을 위한 경영계산기 | CEO365`, '사장님의 숫자가 매장의 경쟁력입니다. 메뉴 원가, 인건비, 손익분기점, 배달 마진을 계산하는 외식업 사장님을 위한 경영계산기.'];
 };
 
 export const applyMeta = (path: string) => {
