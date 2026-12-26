@@ -46,7 +46,15 @@ describe('첫 화면 손익계산서', () => {
     expect(fill(pool, 'break-even')).toMatchObject({ periodSales: '30,000,000', receipts: '2,400', spendMode: 'period', variable: '35', laborMode: 'direct', mgmt: '200,000' });
     expect(fill(pool, 'average-spend')).toEqual({ sales: '30,000,000', receipts: '2,400' });
     expect(fill(pool, 'working-capital')).toEqual({ fixed: '10,200,000', variable: '35' });
+    expect(fill(pool, 'franchise-profit')).toMatchObject({ food: '35' });
+    expect(fill(pool, 'min-order')).toEqual({ food: '35' });
     const cleared = { ...form, mgmt: '' };
     expect(fill(mergeStatement(pool, form, cleared, statement(cleared)), 'break-even').mgmt).toBeUndefined();
+  });
+  it('직원 정보로 계산한 인건비는 직원 정보와 함께 넘긴다', () => {
+    const staff = { ...form, laborMode: 'calc', labor: '7,000,000', ftCount: '2', ftPay: '2,500,000' } as StatementForm;
+    const pool = mergeStatement({}, staff, staff, statement(staff));
+    expect(fill(pool, 'break-even')).toMatchObject({ laborMode: 'calc', ftCount: '2', ftPay: '2,500,000' });
+    expect(fill(pool, 'monthly-profit').labor).toBe('7,000,000');
   });
 });

@@ -54,19 +54,26 @@ const migrateFixed = ({ fixed, ...old }: Raw): Raw => {
   const raw: Raw = { ...old, laborMode: old.laborMode || 'direct', spendMode: old.spendMode || 'direct', ...menu };
   return fixed && !raw.extras ? { ...raw, rent: '', mgmt: '', electric: '', water: '', gas: '', waste: '', internet: '', labor: raw.labor ?? '', extras: JSON.stringify([{ name: '이전 기록의 고정비', amount: fixed }]) } : raw;
 };
+/** 직원 정보 칸의 값으로 월 인건비를 계산 */
+export const staffOf = (v: Pick<Values, 'n' | 's'>, std: YearStandard) => staffCost({
+  days: v.n('days'), openHours: v.n('openHours'),
+  ownerHours: v.n('ownerHours'), ownerInclude: v.s('ownerInclude') !== 'no', ownerWage: v.n('ownerWage'),
+  ftCount: v.n('ftCount'), ftPay: v.n('ftPay'),
+  ptCount: v.n('ptCount'), ptWage: v.n('ptWage'), ptHours: v.n('ptHours'), ptDays: v.n('ptDays'),
+  burden: v.s('burden') !== 'no', accidentRate: v.n('accident'),
+}, std);
+/** 인건비 입력 칸(방식 선택 포함) */
+export const laborFields = (): Field[] => {
+  const all = fixedFields();
+  return all.slice(all.findIndex((f) => f.id === 'laborMode'));
+};
 const fixedCosts = (v: Values, std: YearStandard) => {
   const byRate = v.s('rentType') === 'rate';
   const rent = byRate ? 0 : v.n('rent'), rentRate = byRate ? v.n('rentRate') : 0;
   const rentCost = rent + v.n('mgmt');
   const utility = ['electric', 'water', 'gas', 'waste', 'internet'].reduce((s, k) => s + v.n(k), 0);
   const extra = sumItems(v.s('extras'));
-  const staff = v.s('laborMode') === 'calc' ? staffCost({
-    days: v.n('days'), openHours: v.n('openHours'),
-    ownerHours: v.n('ownerHours'), ownerInclude: v.s('ownerInclude') !== 'no', ownerWage: v.n('ownerWage'),
-    ftCount: v.n('ftCount'), ftPay: v.n('ftPay'),
-    ptCount: v.n('ptCount'), ptWage: v.n('ptWage'), ptHours: v.n('ptHours'), ptDays: v.n('ptDays'),
-    burden: v.s('burden') !== 'no', accidentRate: v.n('accident'),
-  }, std) : null;
+  const staff = v.s('laborMode') === 'calc' ? staffOf(v, std) : null;
   const labor = staff ? staff.total : v.n('labor');
   const total = rentCost + utility + extra + labor;
   const rows = [r('월 고정비 합계', total), r(byRate ? '관리비' : '임대료·관리비', rentCost), r('유틸리티', utility), r('추가 항목', extra), r('인건비', labor)];
