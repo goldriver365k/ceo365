@@ -45,6 +45,9 @@ export const cardRates = [
   { value: '30', label: '10억~30억원 (중소)', credit: 1.45, debit: 1.15 },
 ];
 
+/** 인적용역 사업소득 원천징수: 소득세(%)와 그에 붙는 지방소득세(소득세의 %) — 합계 3.3% */
+export const businessWithholding = { incomeRate: 3, localOfIncomeTax: 10 };
+
 /** 종합소득세 기본세율 (2023년 귀속분부터) */
 export const incomeTaxBrackets = [
   { upTo: 14_000_000, rate: 6, deduction: 0 },
@@ -65,6 +68,7 @@ export const sources = {
   health: { name: '보건복지부 (2027년 건강보험료율 동결, 장기요양 0.9994%)', url: 'https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1493144&mid=a10503010100&nPage=1', effective: '2027.1.1.' },
   employment: { name: '고용산재보험료징수법 시행령', url: 'https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률시행령', effective: '현행' },
   labor: { name: '근로기준법', url: 'https://www.law.go.kr/법령/근로기준법', effective: '현행' },
+  withholding: { name: '소득세법(사업소득 원천징수 3%, 지방소득세 별도)', url: 'https://www.law.go.kr/법령/소득세법', effective: '현행' },
   severance: { name: '근로자퇴직급여 보장법', url: 'https://www.law.go.kr/법령/근로자퇴직급여보장법', effective: '현행' },
   vat: { name: '국세청 부가가치세 안내', url: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7693&mi=2272', effective: '간이과세 기준 1억400만원: 2024.1.1.~' },
   incomeTax: { name: '국세청 종합소득세 세율', url: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2227&cntntsId=7667', effective: '2023년 귀속분~' },

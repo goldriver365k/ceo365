@@ -103,15 +103,35 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect([old.spendMode, old.spend]).toEqual(['direct', '12000']);
   });
   it('최저임금 월급: 2027년 10,700 × 209 = 2,236,300', () => {
-    expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '예상 월급(세전)')).toBe(2_236_300);
-    expect(val('wage', { hourly: '10320', hours: '8', days: '5' }, '예상 월급(세전)', 2026)).toBe(2_156_880);
+    expect(val('wage', { hourly: '10700', hours: '8', days: '5' }, '세전 지급액')).toBe(2_236_300);
+    expect(val('wage', { hourly: '10320', hours: '8', days: '5' }, '세전 지급액', 2026)).toBe(2_156_880);
   });
   it('월 근무일수 기준 급여', () => {
     const raw = { hourly: '10000', hours: '8', mode: 'month', workDays: '22' };
-    expect(val('wage', raw, '근무일 22일 급여(세전)')).toBe(2_080_000);
+    expect(val('wage', raw, '세전 지급액')).toBe(2_080_000);
     expect(val('wage', raw, '주휴수당')).toBe(320_000);
-    expect(val('wage', { ...raw, holidayWeeks: '5' }, '근무일 22일 급여(세전)')).toBe(2_160_000);
+    expect(val('wage', { ...raw, holidayWeeks: '5' }, '세전 지급액')).toBe(2_160_000);
     expect(val('wage', { ...raw, hours: '2' }, '주휴수당')).toBe(0);
+  });
+  it('급여 실지급액: 월급제 4대보험 / 3.3%', () => {
+    const raw = { payType: 'monthly', salary: '2,500,000' };
+    expect(val('wage', raw, '국민연금', 2026)).toBe(118_750);
+    expect(val('wage', raw, '건강보험', 2026)).toBe(89_870);
+    expect(val('wage', raw, '장기요양', 2026)).toBe(11_810);
+    expect(val('wage', raw, '고용보험', 2026)).toBe(22_500);
+    expect(val('wage', raw, '실지급액', 2026)).toBe(2_257_070);
+    expect(val('wage', { ...raw, incomeTax: '30000' }, '실지급액', 2026)).toBe(2_227_070);
+    expect(val('wage', { ...raw, deduction: 'withholding' }, '실지급액')).toBe(2_417_500);
+  });
+  it('급여 실지급액: 시급제 주휴 포함·불포함, 주 15시간 미만', () => {
+    const raw = { hourly: '10000', hours: '8', days: '5', deduction: 'withholding' };
+    expect(val('wage', raw, '세전 지급액')).toBe(2_090_000);
+    expect(val('wage', { ...raw, holidayPay: 'exclude' }, '세전 지급액')).toBe(1_740_000);
+    expect(val('wage', { ...raw, holidayPay: 'exclude' }, '실지급액')).toBe(1_682_580);
+    const short = { hourly: '10000', hours: '4', days: '3' };
+    expect(val('wage', short, '국민연금')).toBe(0);
+    expect(val('wage', short, '건강보험')).toBe(0);
+    expect(val('wage', short, '고용보험')).toBeGreaterThan(0);
   });
   it('주휴수당', () => {
     expect(val('weekly-holiday-pay', { hourly: '10000', weekly: '20' }, '1주 주휴수당')).toBe(40_000);

@@ -188,7 +188,12 @@ await page.getByLabel('근무일 입력 방식').selectOption('month');
 check(await page.getByLabel('주 근무일수').count() === 0, '월 방식');
 await page.getByLabel('시급', { exact: true }).fill('10000');
 await page.getByLabel('월 근무일수').fill('22');
-check(await page.locator('.result-main').innerText() === '2,080,000원', '월 근무일 급여');
+check((await page.locator('.result').innerText()).includes('2,080,000원'), '월 근무일 급여');
+await page.getByLabel('공제 방식').selectOption('withholding');
+check(await page.locator('.result-main').innerText() === '2,011,360원', '3.3% 실지급액');
+await page.getByLabel('급여 형태').selectOption('monthly');
+await page.getByLabel('월급여(세전)').fill('2500000');
+check(await page.locator('.result-main').innerText() === '2,417,500원' && await page.getByLabel('주휴수당').count() === 0, '월급제 실지급액');
 // 목표 매출: 손익분기점과 같은 고정비 입력
 await page.goto(`${base}/calculators/target-sales`);
 await page.getByRole('button', { name: '예시 입력' }).click();
