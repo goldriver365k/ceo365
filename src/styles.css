@@ -275,3 +275,5 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .glossary dd { margin: 4px 0 0; font-weight: 400; color: var(--muted); text-align: left; white-space: normal; }
 #term-search { width: 100%; }
 .glossary-link { display: flex; align-items: center; justify-content: center; max-width: 560px; margin: 0 auto; text-decoration: none; }
+/* 크롬의 '터치하여 검색'은 선택할 수 있는 글자를 누르면 뜬다 */
+.glossary { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
