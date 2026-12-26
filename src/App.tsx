@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import CalculatorPage from './pages/CalculatorPage';
+import Glossary from './pages/Glossary';
 import Home from './pages/Home';
 import Ingredients from './pages/Ingredients';
 import Menus from './pages/Menus';
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="favorites" element={<Favorites />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="glossary" element={<Glossary />} />
         <Route path="standards" element={<Standards />} />
         <Route path="*" element={<NotFound />} />
       </Route>

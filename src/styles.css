@@ -266,3 +266,9 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .statement th:first-child { padding-left: 0; text-align: left; font-weight: 500; }
 .store-sales:has(.statement) { padding-inline: 14px; }
 .statement tr.strong th, .statement tr.strong td { font-weight: 800; }
+.glossary > div { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.glossary > div:last-child { border-bottom: 0; }
+.glossary dt { font-weight: 800; color: var(--text); text-align: left; white-space: normal; }
+.glossary dd { margin: 4px 0 0; font-weight: 400; color: var(--muted); text-align: left; white-space: normal; }
+#term-search { width: 100%; }
+.glossary-link { display: flex; align-items: center; justify-content: center; max-width: 560px; margin: 0 auto; text-decoration: none; }

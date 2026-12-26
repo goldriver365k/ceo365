@@ -238,6 +238,15 @@ await page.reload();
 check(await page.getByLabel('기간 매출').inputValue() === '10,000,000', '손익계산서 유지');
 await page.goto(`${base}/calculators/average-spend`);
 check(await page.getByLabel('기간 매출').inputValue() === '30,000,000', '손익계산서 반영');
+// 용어설명
+await page.goto(`${base}/`);
+await page.getByRole('link', { name: '용어설명 (가나다 순)' }).click();
+const terms = await page.locator('.glossary dt').allInnerTexts();
+check(terms.length > 70 && terms[0] === '가맹비' && terms.at(-1) === '4대보험', `용어 순서 ${terms[0]} ${terms.at(-1)}`);
+await page.getByLabel('용어 찾기').fill('부가세');
+check((await page.locator('.glossary dt').allInnerTexts()).includes('부가가치세'), '용어 찾기');
+await page.getByLabel('용어 찾기').fill('zzz');
+check(await page.locator('.glossary').count() === 0, '용어 없음');
 // PWA
 await page.goto(base);
 check(await page.evaluate(async () => !!(await navigator.serviceWorker.ready)), '서비스워커');

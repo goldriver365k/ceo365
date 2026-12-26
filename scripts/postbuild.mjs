@@ -11,6 +11,7 @@ const pages = [
   ...categories.map((c) => [`/category/${c.id}`, `${c.name} 계산기`, `사장님계산기의 ${c.name} 도구 모음입니다.`]),
   ...supportPages.map((s) => [`/support/${s.slug}`, s.name, s.description]),
   ['/calculators', '전체 계산기', '소상공인·외식업 사장님을 위한 50가지 경영 계산기.'],
+  ['/glossary', '용어설명', '계산기에서 쓰는 경영·세무·노무 용어를 가나다 순으로 풀이합니다.'],
   ['/standards', '계산 기준·출처', '최저임금, 4대보험, 세금 등 계산에 적용한 기준과 공식 출처입니다.'],
 ];
 

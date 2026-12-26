@@ -35,7 +35,7 @@ export default function Layout() {
           <p className="footer-brand">사장님계산기 <span>CEO365</span></p>
           <p>계산 결과는 참고용 추정치이며 세무·노무·법률 자문이나 증빙 자료가 아닙니다.</p>
           <p>입력한 값은 이 기기에만 저장되며 서버로 전송하지 않습니다.</p>
-          <p><Link to="/standards">계산 기준·출처</Link></p>
+          <p><Link to="/glossary">용어설명</Link> · <Link to="/standards">계산 기준·출처</Link></p>
         </div>
       </footer>
       <nav className="tabbar" aria-label="하단 메뉴">

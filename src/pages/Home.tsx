@@ -59,6 +59,7 @@ export default function Home() {
         <Link to="/calculators" state={{ focus: 'search' }} className="search-link">
           <Search aria-hidden /><span>원가, 월급, 배달… 계산기 찾기</span>
         </Link>
+        <p><Link to="/glossary" className="btn ghost wide glossary-link">용어설명 (가나다 순)</Link></p>
       </div>
       {recent.length > 0 && (
         <>
