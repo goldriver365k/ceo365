@@ -126,4 +126,19 @@ const book = () => read<Book>('shared', empty);
 export const getShared = (): Pool => book()[getStore().id] ?? none;
 export const saveShared = (slug: string, raw: Raw, visible: string[], computed?: Record<string, number | undefined>) =>
   write('shared', { ...book(), [getStore().id]: merge(getShared(), slug, raw, visible, computed) });
+/** 홈에서 입력한 매장 매출. 영수증 수는 알 수 없으므로 객단가를 직접 값으로 넘긴다 */
+export const mergeHome = (pool: Pool, period: 'day' | 'week' | 'month', f: { monthlySales: number; monthlyCustomers: number | null; avgSpend: number | null }, days: number): Pool => {
+  const next: Pool = { ...pool, monthlySales: fmt(Math.round(f.monthlySales)) };
+  if (period === 'day' && days > 0) next.days = fmt(days);
+  delete next.receipts;
+  if (f.avgSpend !== null) { next.avgSpend = fmt(Math.round(f.avgSpend)); next.spendMode = 'direct'; }
+  const perMonth = num(next.days);
+  if (perMonth > 0) {
+    next.dailySales = fmt(Math.round(f.monthlySales / perMonth));
+    if (f.monthlyCustomers !== null) next.dailyCustomers = fmt(Math.round(f.monthlyCustomers / perMonth));
+  }
+  return next;
+};
+export const saveHomeSales = (...args: [Parameters<typeof mergeHome>[1], Parameters<typeof mergeHome>[2], number]) =>
+  write('shared', { ...book(), [getStore().id]: mergeHome(getShared(), ...args) });
 export const useShared = () => useSyncExternalStore(subscribe, getShared);
