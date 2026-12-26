@@ -257,6 +257,13 @@ await page.locator('#statement-title').click();
 check(await page.getByLabel('기간 매출').inputValue() === '10,000,000', '손익계산서 유지');
 await page.goto(`${base}/calculators/average-spend`);
 check(await page.getByLabel('기간 매출').inputValue() === '30,000,000', '손익계산서 반영');
+await page.goto(`${base}/`);
+await page.locator('#statement-title').click();
+await page.getByRole('button', { name: '전체 지우기' }).click(); // 확인창은 위의 공통 처리기가 수락
+check((await page.getByLabel('기간 매출').inputValue()) === '' && (await page.locator('.statement').count()) === 0, '손익계산서 전체 지우기');
+await page.reload();
+await page.locator('#statement-title').click();
+check((await page.getByLabel('기간 매출').inputValue()) === '' && (await page.locator('.statement').count()) === 0, '지운 뒤 새로 열어도 빈칸');
 // 용어설명
 await page.goto(`${base}/`);
 await page.getByRole('link', { name: '용어설명 (가나다 순)' }).click();

@@ -164,6 +164,20 @@ export const mergeStatement = (pool: Pool, prev: StatementForm, form: StatementF
 };
 export const saveStatement = (prev: StatementForm, form: StatementForm, st: Statement | null) =>
   write('shared', { ...book(), [getStore().id]: mergeStatement(getShared(), prev, form, st) });
+/** 손익계산서가 넘긴 자료를 모두 뺀다. 시급·메뉴 가격처럼 손익계산서와 무관한 값은 남긴다 */
+export const clearFromPool = (pool: Pool): Pool => {
+  const mine = new Set<string>([
+    ...costIds, ...variableLines.map((l) => l[0]), 'utility', 'days', 'monthlySales', 'receipts', 'avgSpend', 'spendMode',
+    'variableRate', 'totalVariableRate', 'foodRate', 'cardRate', 'feeRate', 'royaltyRate',
+    'rentTotal', 'fixedTotal', 'totalCost', 'monthlyProfit', 'dailySales', 'dailyCustomers',
+  ]);
+  return Object.fromEntries(Object.entries(pool).filter(([k]) => !mine.has(k)));
+};
+export const clearStatement = () => {
+  const home = { ...read<Record<string, unknown>>('home', {}) };
+  delete home[getStore().id];
+  return write('home', home) && write('shared', { ...book(), [getStore().id]: clearFromPool(getShared()) });
+};
 export const useShared = () => useSyncExternalStore(subscribe, getShared);
 /** 예전에 저장한 손익계산서를 열면 유틸리티를 한 번만 한 달 금액으로 바꿔 넘긴다 */
 export const saveUtilities = (form: StatementForm) =>

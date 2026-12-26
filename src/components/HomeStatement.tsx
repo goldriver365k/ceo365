@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { addCommas, parseNumber } from '../calc/format';
 import { periodOf, statement, supplyOf, utilityLines, variableLines, type StatementForm } from '../calc/statement';
 import { legacyCosts } from '../calc/legacyCosts';
-import { getShared, saveStatement, saveUtilities, utilityToPeriod } from '../lib/shared';
+import { getShared, clearStatement, saveStatement, saveUtilities, utilityToPeriod } from '../lib/shared';
 import { costError, costIds, costsOf } from '../lib/costForm';
 import { getStore, read, write } from '../lib/storage';
 import { numberError } from '../pages/useCustomForm';
@@ -74,6 +74,12 @@ export default function HomeStatement() {
     // 오류가 없으면 바로 모든 계산기에 반영한다
     const valid = validate(next);
     setFailed(valid ? !(saveStatement(effective.form, withStaffCost(next).form, statement(next)) && ok) : !ok);
+  };
+
+  const clearAll = () => {
+    if (!confirm('손익계산서에 입력한 값을 모두 지울까요?\n계산기에 함께 쓰던 매출·비용·인건비도 비워집니다. 계산기록과 저장한 메뉴는 남습니다.')) return;
+    setFailed(!clearStatement());
+    setForm(startForm());
   };
 
   const input = (id: string, label: string, unit: string, hint?: string) => (
@@ -182,6 +188,7 @@ export default function HomeStatement() {
           <p className="muted">매출은 부가세를 뺀 금액입니다. 비용도 부가세를 뺀 금액으로 넣으면 더 정확합니다. 입력하지 않은 비용은 0원입니다. 소득세·대출 원금은 빼기 전 금액입니다.</p>
         </div>
       ) : <p className="muted">매출을 입력하면 손익계산서가 만들어집니다.</p>}
+      <button type="button" className="btn danger wide" onClick={clearAll}>전체 지우기</button>
       <p className="muted">{failed ? '기기 저장 공간을 사용할 수 없어 저장하지 못했습니다.' : '입력한 값은 이 기기에 저장되고 계산기에 자동으로 채워집니다.'}</p>
       </details>
     </section>
