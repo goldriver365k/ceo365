@@ -16,6 +16,8 @@ const shot = async (width, height, body, path) => {
 const icon = (size, scale) => `<div style="width:${size}px;height:${size}px;background:#fff;display:grid;place-items:center">${svg.replace('<svg ', `<svg width="${Math.round(size * scale)}" height="${Math.round(size * scale)}" `)}</div>`;
 for (const [size, name, scale] of [[192, 'icon-192', 0.82], [512, 'icon-512', 0.82], [512, 'icon-maskable-512', 0.6], [180, 'apple-touch-icon', 0.8], [600, '../docs/toss-app-logo-600', 0.82]])
   await shot(size, size, icon(size, scale), `public/${name}.png`);
+// 토스 콘솔 다크모드용 로고: 같은 육각형을 남색 배경에 (둥근 모서리·투명 배경 불가)
+await shot(600, 600, icon(600, 0.82).replace('background:#fff', 'background:#172149'), 'docs/toss-app-logo-dark-600.png');
 // 브라우저 탭용 PNG (SVG를 못 읽는 브라우저 대비)
 const fav = await browser.newPage({ viewport: { width: 32, height: 32 } });
 await fav.setContent(`<style>body{margin:0}svg{display:block}</style>${svg.replace('<svg ', '<svg width="32" height="32" ')}`);
