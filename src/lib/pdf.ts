@@ -1,5 +1,5 @@
 // 결과를 PDF 파일로 만든다. 한글 글꼴을 파일에 넣지 않도록 화면 글꼴로 그린 그림을 A4 페이지에 담는다
-import { saveFile } from '../platform';
+import { APP_NAME, saveFile } from '../platform';
 
 /** 표 한 덩어리. 첫 칸은 왼쪽, 나머지는 오른쪽 정렬 */
 export interface PdfBlock { heading?: string; head?: string[]; rows?: string[][]; strong?: number[]; notes?: string[] }
@@ -98,7 +98,7 @@ const draw = (doc: PdfDoc, date: string) => {
   };
 
   newPage();
-  text('사장님 계산기  CEO365', 24, 700, BLUE, 6);
+  text(`${APP_NAME}  CEO365`, 24, 700, BLUE, 6);
   text(doc.title, 46, 700, INK, 0);
   text(`저장한 날: ${date}`, 22, 400, MUTED, 20);
   rule(INK, 4); y += 24;
@@ -126,7 +126,7 @@ export async function savePdf(doc: PdfDoc): Promise<boolean> {
       const base64 = c.toDataURL('image/jpeg', 0.92).split(',')[1];
       return { jpeg: Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0)), width: c.width, height: c.height };
     });
-    const name = `사장님 계산기_${doc.title.replace(/[\\/:*?"<>|]+/g, ' ').trim()}_${date}.pdf`;
+    const name = `${APP_NAME}_${doc.title.replace(/[\\/:*?"<>|]+/g, ' ').trim()}_${date}.pdf`;
     await saveFile(name, buildPdf(pages), 'application/pdf');
     return true;
   } catch {

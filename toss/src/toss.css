@@ -1,0 +1,6 @@
+/* 토스 미니앱에서만 쓰는 화면 조정. 색·글꼴·카테고리 디자인은 웹과 같다 */
+.toss .header .wrap { justify-content: space-between; }
+.toss-title { margin: 0; font-size: .9375rem; font-weight: 700; color: var(--muted); }
+.toss .header .icon-btn { margin-left: auto; }
+.toss.typing .tabbar { display: none; }
+.toss.typing .costbar { bottom: 8px; }

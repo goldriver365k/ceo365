@@ -11,7 +11,7 @@ npm run dev
 | 명령 | 내용 |
 |---|---|
 | `npm run build` | 웹(Netlify) 빌드: `dist/`, PWA, 계산기별 HTML, sitemap, robots |
-| `npm run build:toss` | 토스 미니앱 번들 `ceo365.ait` |
+| `npm run build:toss` | 토스 미니앱 번들 `toss/ceo365.ait` (처음 한 번 `npm --prefix toss install`) |
 | `npm test` | 단위 테스트 |
 | `npm run e2e` | 브라우저 점검 (두 빌드 후 실행, Playwright 필요) |
 

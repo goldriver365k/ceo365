@@ -1,27 +1,13 @@
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** 토스 빌드: 확대 비활성화(검수 항목), 웹 검색·PWA 용 태그 제거 */
-const tossHtml = (): Plugin => ({
-  name: 'toss-html',
-  transformIndexHtml: (html) =>
-    html
-      .replace('viewport-fit=cover', 'viewport-fit=cover, maximum-scale=1.0, user-scalable=no')
-      .replace(/\s*<(link rel="(canonical|icon|apple-touch-icon)"|meta (property="og:|name="twitter:))[^>]*>/g, ''),
-});
-
-export default defineConfig(({ mode }) => {
-  const toss = mode === 'toss';
-  return {
-    publicDir: toss ? false : 'public',
-    build: { outDir: toss ? 'dist-toss' : 'dist' },
-    plugins: [
+// 웹(Netlify) 전용 설정. 토스 미니앱은 toss/vite.config.ts 에서 따로 빌드한다
+export default defineConfig({
+  build: { outDir: 'dist' },
+  plugins: [
       react(),
-      toss
-        ? tossHtml()
-        : VitePWA({
+      VitePWA({
             registerType: 'autoUpdate',
             includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
             manifest: {
@@ -36,7 +22,6 @@ export default defineConfig(({ mode }) => {
             workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/og.png', '**/*.subset.*.woff2'], navigateFallback: '/index.html',
               runtimeCaching: [{ urlPattern: /\.woff2$/, handler: 'CacheFirst', options: { cacheName: 'fonts', expiration: { maxEntries: 120 } } }] },
           }),
-    ],
-    test: { include: ['tests/**/*.test.ts'] },
-  };
+  ],
+  test: { include: ['tests/**/*.test.ts'] },
 });

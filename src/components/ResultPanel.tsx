@@ -2,7 +2,7 @@ import { Copy, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { formatValue } from '../calc/format';
 import type { Output, Result } from '../calc/types';
-import { copyText, shareText } from '../platform';
+import { APP_NAME, copyText, shareText } from '../platform';
 import type { PdfBlock, PdfDoc } from '../lib/pdf';
 import PdfButton from './PdfButton';
 
@@ -35,7 +35,7 @@ const pdfOf = (title: string, output: Output, extra: PdfBlock[]): PdfDoc => {
 
 export default function ResultPanel({ title, output, extra = [] }: { title: string; output: Output; extra?: PdfBlock[] }) {
   const [notice, setNotice] = useState('');
-  const full = () => `[사장님 계산기] ${title}\n` + output.results.map((x) => `${x.label}: ${text(x)}`).join('\n');
+  const full = () => `[${APP_NAME}] ${title}\n` + output.results.map((x) => `${x.label}: ${text(x)}`).join('\n');
   const flash = (m: string) => { setNotice(m); setTimeout(() => setNotice(''), 2500); };
   const [main, ...rest] = [...output.results].sort((a, b) => Number(!!b.main) - Number(!!a.main));
   return (

@@ -11,7 +11,7 @@ try { playwright = require('playwright'); } catch { playwright = require(`${exec
 const failures = [];
 const check = (ok, msg) => { if (!ok) failures.push(msg); };
 const server = await preview({ preview: { port: 4173 } });
-const tossServer = await preview({ mode: 'toss', build: { outDir: 'dist-toss' }, preview: { port: 4174 } });
+const tossServer = await preview({ configFile: 'toss/vite.config.ts', mode: 'toss', preview: { port: 4174 } });
 const base = 'http://localhost:4173';
 const browser = await playwright.chromium.launch();
 
@@ -299,6 +299,23 @@ check(await toss.locator('.result-main').count() === 1, 'toss 계산');
 check(await toss.getByRole('button', { name: '뒤로가기' }).count() === 0, 'toss 뒤로가기 중복');
 check((await toss.locator('meta[name=viewport]').getAttribute('content')).includes('user-scalable=no'), 'toss 확대 비활성화');
 check(await toss.locator('link[rel=manifest]').count() === 0, 'toss PWA 제거');
+check(await toss.locator('.header .brand').count() === 0 && await toss.locator('.header .toss-title').count() === 1, 'toss 자체 로고 중복 제거');
+// 토스에서도 계산기 50종이 모두 결과를 낸다
+for (const c of calculators) {
+  await toss.goto(`http://localhost:4174/#/calculators/${c.slug}`);
+  await toss.getByRole('button', { name: '예시 입력' }).click();
+  check(await toss.locator('.result-main').count() === 1, `toss 결과 없음 ${c.slug}`);
+  check(!/NaN|Infinity|undefined/.test(await toss.locator('main').innerText()), `toss 잘못된 값 ${c.slug}`);
+  check(await toss.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `toss 가로 잘림 ${c.slug}`);
+}
+// 경로로 들어오면 해당 화면, 뒤로가기는 이전 화면
+await toss.goto('http://localhost:4174/calculators/margin');
+await toss.locator('.title').first().waitFor();
+check(toss.url().endsWith('/#/calculators/margin'), `toss 경로 진입 ${toss.url()}`);
+await toss.goto('http://localhost:4174/#/');
+await toss.getByRole('link', { name: '용어설명 (가나다 순)' }).click();
+await toss.goBack();
+check(toss.url().endsWith('/#/'), 'toss 뒤로가기');
 
 await browser.close();
 await server.close();

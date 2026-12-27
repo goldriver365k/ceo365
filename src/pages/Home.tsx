@@ -1,3 +1,4 @@
+import { APP_NAME } from '../platform';
 import { ArrowRight, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -56,7 +57,7 @@ export default function Home() {
   return (
     <>
       <div className="intro">
-        <h1 className="sr-only">사장님 계산기</h1>
+        <h1 className="sr-only">{APP_NAME}</h1>
         <HomeStatement />
         <p><Link to="/glossary" className="btn ghost wide glossary-link">용어설명 (가나다 순)</Link></p>
       </div>
