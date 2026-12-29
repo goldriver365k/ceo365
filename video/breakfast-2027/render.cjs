@@ -2,17 +2,19 @@
 // 준비: npm i --no-save @fontsource/noto-sans-kr  (ffmpeg, playwright 필요)
 // 실행: python3 sound.py && node render.cjs        (2:3 포스터 비율)
 //       python3 sound.py && node render.cjs 9x16   (릴스·쇼츠용)
+//       끝에 en 을 붙이면 영어 버전 (예: node render.cjs 9x16 en)
 const fs = require('fs'), path = require('path');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 
 const FONT = process.env.FONT_DIR || path.dirname(require.resolve('@fontsource/noto-sans-kr/900.css'));
 const FPS = 30, DUR = 12;
-const TALL = process.argv[2] === '9x16';
+const TALL = process.argv.includes('9x16');
+const LANG = process.argv.includes('en') ? 'en' : 'ko';
 const HEIGHT = TALL ? 1920 : 1620;
-const OUT = TALL ? 'breakfast-2027-9x16.mp4' : 'breakfast-2027.mp4';
+const OUT = `breakfast-2027${LANG === 'en' ? '-en' : ''}${TALL ? '-9x16' : ''}.mp4`;
 
-function page_main() {
+function page_main(LANG) {
   const RED = '#E50012', CREAM = '#FFFBF0', YELLOW = '#FFD400', INK = '#0E0A07';
   const c = document.getElementById('c'), x = c.getContext('2d');
   const clamp = v => Math.max(0, Math.min(1, v));
@@ -43,6 +45,14 @@ function page_main() {
     return gs.map(g => ({ img: g.img, w: g.w * sx, h: g.h * sy,
       cx: x0 + (g.x - L + g.w / 2) * sx, cy: y0 + (g.y - T + g.h / 2) * sy }));
   }
+  // 여러 글자를 하나의 덩어리로 묶는다
+  function word(str, box, color) {
+    const [x0, y0, x1, y1] = box;
+    const g = document.createElement('canvas'); g.width = (x1 - x0) * 3; g.height = (y1 - y0) * 3;
+    const gx = g.getContext('2d'); gx.scale(3, 3); gx.translate(-x0, -y0);
+    for (const q of make(str, box, color)) gx.drawImage(q.img, q.cx - q.w / 2, q.cy - q.h / 2, q.w, q.h);
+    return { img: g, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  }
   function put(g, { dx = 0, dy = 0, sx = 1, sy = 1, rot = 0, a = 1 } = {}) {
     if (a <= 0) return;
     x.save(); x.globalAlpha = a; x.translate(g.cx + dx, g.cy + dy); x.rotate(rot); x.scale(sx, sy);
@@ -51,7 +61,8 @@ function page_main() {
 
   let E;
   window.setup = async () => {
-    const all = '2027 1.4 월요일 천원의 아침밥 시작! 모인관 1층 밥심 | 08:00~09:30';
+    const all = '2027 1.4 월요일 천원의 아침밥 시작! 모인관 1층 밥심 | 08:00~09:30'
+      + ' JAN MON ₩1,000 BREAKFAST STARTS! Bapsim, Moin Hall 1F 08:00–09:30';
     await document.fonts.load('900 100px "Noto Sans KR"', all);
     await document.fonts.ready;
     if (![...document.fonts].some(f => f.status === 'loaded')) throw new Error('글꼴 로드 실패');
@@ -71,6 +82,21 @@ function page_main() {
       pipe: make('|', [511, 1395, 519, 1458], CREAM),
       time: make('08:00~09:30', [556, 1400, 947, 1443], CREAM),
     };
+    if (LANG === 'en') Object.assign(E, {
+      one: word('JAN', [55, 215, 490, 721], CREAM),
+      dot: null,
+      four: make('4', [578, 215, 742, 721], CREAM)[0],
+      day: [make('M', [782, 216, 940, 374], CREAM)[0], make('O', [782, 393, 940, 551], CREAM)[0],
+            make('N', [782, 571, 940, 731], CREAM)[0]],
+      won: make('₩1,000', [200, 752, 800, 878], CREAM),
+      rice: make('BREAKFAST', [55, 898, 945, 1012], CREAM),
+      si: word('STA', [55, 1050, 455, 1300], INK),
+      jak: word('RTS', [463, 1050, 855, 1300], INK),
+      bang: make('!', [878, 1050, 945, 1300], INK)[0],
+      place: make('Bapsim, Moin Hall 1F', [40, 1402, 515, 1446], CREAM),
+      pipe: make('|', [538, 1395, 546, 1458], CREAM),
+      time: make('08:00–09:30', [569, 1402, 960, 1443], CREAM),
+    });
   };
 
   // 화면이 흔들리는 순간: [시각, 세기]
@@ -102,7 +128,7 @@ function page_main() {
     };
     slam(E.one, 1.75);
     const d = prog(t, 2.0, 0.5);
-    if (d > 0) put(E.dot, { dy: -Math.abs(Math.cos(d * Math.PI * 2.5)) * (1 - d) * 420 });
+    if (d > 0 && E.dot) put(E.dot, { dy: -Math.abs(Math.cos(d * Math.PI * 2.5)) * (1 - d) * 420 });
     slam(E.four, 2.75);
 
     // 월 요 일 — 오른쪽에서 차례로
@@ -113,11 +139,11 @@ function page_main() {
 
     // 천원의 — 뒤집히며 등장 / 아침밥 — 아래에서 솟구침
     E.won.forEach((g, i) => {
-      const p = prog(t, 4.25 + i * 0.25, 0.35);
+      const p = prog(t, 4.25 + i * 0.5 / (E.won.length - 1), 0.35);
       if (p > 0) put(g, { sx: back(p), sy: 1 + (1 - out(p)) * 0.6, a: clamp(p * 4) });
     });
     E.rice.forEach((g, i) => {
-      const at = 5.25 + i * 0.25, p = prog(t, at, 0.4);
+      const at = 5.25 + i * 0.5 / (E.rice.length - 1), p = prog(t, at, 0.4);
       if (p <= 0) return;
       const s = back(p);
       put(g, { dy: (1 - s) * 200 + g.h * (1 - s) / 2, sy: Math.max(0, s), a: clamp(p * 4) });
@@ -139,7 +165,7 @@ function page_main() {
       let wob = Math.sin(b * 26) * 0.28 * (1 - b);
       if (t >= 9 && t < 11) wob += Math.sin((t - 9) * Math.PI * 4) * 0.08;
       boom(E.bang, 7.25, 0.9);
-      if (wob) { x.fillStyle = RED; x.fillRect(805, 1000, 175, 320); put(E.bang, { rot: wob }); }
+      if (wob) { x.fillStyle = RED; x.fillRect(E.bang.cx - E.bang.w / 2 - 20, E.bang.cy - E.bang.h / 2 - 25, E.bang.w + 60, E.bang.h + 45); put(E.bang, { rot: wob }); }
     }
 
     // 하단 정보 띠
@@ -147,7 +173,7 @@ function page_main() {
     if (bar > 0) {
       const dy = (1 - out(bar)) * 180;
       x.fillStyle = INK; x.fillRect(-100, 1350 + dy, 1200, tall ? 150 : 220);
-      E.place.forEach((g, i) => { const p = prog(t, 8.0 + i * 0.06, 0.25); if (p > 0) put(g, { dy: dy + (1 - back(p)) * 60, a: p }); });
+      E.place.forEach((g, i) => { const p = prog(t, 8.0 + i * 0.36 / (E.place.length - 1), 0.25); if (p > 0) put(g, { dy: dy + (1 - back(p)) * 60, a: p }); });
       E.pipe.forEach(g => put(g, { dy, sy: out(prog(t, 8.3, 0.25)) }));
       E.time.forEach((g, i) => { const p = prog(t, 8.45 + i * 0.045, 0.2); if (p > 0) put(g, { sx: 2 - out(p), sy: 2 - out(p), a: p }); });
     }
@@ -166,7 +192,7 @@ function page_main() {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.setContent(`<style>${css}</style><canvas id="c" width="1080" height="${HEIGHT}"></canvas>`);
-  await page.evaluate(`(${page_main})()`);
+  await page.evaluate(`(${page_main})('${LANG}')`);
   await page.evaluate(() => window.setup());
 
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
