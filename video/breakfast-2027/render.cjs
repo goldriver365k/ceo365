@@ -1,12 +1,16 @@
 // 천원의 아침밥 타이포그래피 영상 렌더러
 // 준비: npm i --no-save @fontsource/noto-sans-kr  (ffmpeg, playwright 필요)
-// 실행: python3 sound.py && node render.cjs
+// 실행: python3 sound.py && node render.cjs        (2:3 포스터 비율)
+//       python3 sound.py && node render.cjs 9x16   (릴스·쇼츠용)
 const fs = require('fs'), path = require('path');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 
 const FONT = process.env.FONT_DIR || path.dirname(require.resolve('@fontsource/noto-sans-kr/900.css'));
 const FPS = 30, DUR = 12;
+const TALL = process.argv[2] === '9x16';
+const HEIGHT = TALL ? 1920 : 1620;
+const OUT = TALL ? 'breakfast-2027-9x16.mp4' : 'breakfast-2027.mp4';
 
 function page_main() {
   const RED = '#E50012', CREAM = '#FFFBF0', YELLOW = '#FFD400', INK = '#0E0A07';
@@ -73,8 +77,11 @@ function page_main() {
   const HITS = [[1.75, 22], [2.75, 26], [6.25, 40], [6.75, 30], [7.25, 24], [8.0, 10]];
 
   window.draw = t => {
-    x.setTransform(c.width / 1000, 0, 0, c.height / 1500, 0, 0);
-    x.globalAlpha = 1; x.fillStyle = RED; x.fillRect(0, 0, 1000, 1500);
+    // 9:16에서는 포스터를 조금 줄여, 앱 버튼·설명글에 가리지 않는 위치에 둔다
+    const tall = c.height === 1920, k = c.width / 1000;
+    x.setTransform(k, 0, 0, k, 0, 0);
+    x.globalAlpha = 1; x.fillStyle = RED; x.fillRect(0, 0, 1000, c.height / k);
+    if (tall) { x.translate(50, 140); x.scale(0.9, 0.9); }
 
     x.save();
     let sh = 0; for (const [h, p] of HITS) if (t >= h) sh += p * Math.exp(-(t - h) * 14);
@@ -139,7 +146,7 @@ function page_main() {
     const bar = prog(t, 7.75, 0.35);
     if (bar > 0) {
       const dy = (1 - out(bar)) * 180;
-      x.fillStyle = INK; x.fillRect(-60, 1350 + dy, 1120, 220);
+      x.fillStyle = INK; x.fillRect(-100, 1350 + dy, 1200, tall ? 150 : 220);
       E.place.forEach((g, i) => { const p = prog(t, 8.0 + i * 0.06, 0.25); if (p > 0) put(g, { dy: dy + (1 - back(p)) * 60, a: p }); });
       E.pipe.forEach(g => put(g, { dy, sy: out(prog(t, 8.3, 0.25)) }));
       E.time.forEach((g, i) => { const p = prog(t, 8.45 + i * 0.045, 0.2); if (p > 0) put(g, { sx: 2 - out(p), sy: 2 - out(p), a: p }); });
@@ -148,7 +155,7 @@ function page_main() {
 
     // 섬광
     for (const [at, k] of [[6.25, 0.85], [11.0, 0.6]])
-      if (t >= at) { x.globalAlpha = k * Math.exp(-(t - at) * 14); x.fillStyle = CREAM; x.fillRect(0, 0, 1000, 1500); }
+      if (t >= at) { x.globalAlpha = k * Math.exp(-(t - at) * 14); x.fillStyle = CREAM; x.setTransform(1, 0, 0, 1, 0, 0); x.fillRect(0, 0, c.width, c.height); }
     x.globalAlpha = 1;
   };
 }
@@ -158,13 +165,13 @@ function page_main() {
     (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(FONT, 'files', f)).toString('base64')})`);
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.setContent(`<style>${css}</style><canvas id="c" width="1080" height="1620"></canvas>`);
+  await page.setContent(`<style>${css}</style><canvas id="c" width="1080" height="${HEIGHT}"></canvas>`);
   await page.evaluate(`(${page_main})()`);
   await page.evaluate(() => window.setup());
 
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-i', 'sound.wav', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', 'breakfast-2027.mp4'],
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', OUT],
     { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < FPS * DUR; i++) {
     const url = await page.evaluate(t => { window.draw(t); return document.getElementById('c').toDataURL('image/png'); }, i / FPS);
