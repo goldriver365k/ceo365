@@ -15,7 +15,7 @@ const HEIGHT = TALL ? 1920 : 1620;
 const OUT = `breakfast-2027${LANG === 'en' ? '-en' : ''}${TALL ? '-9x16' : ''}.mp4`;
 
 function page_main(LANG) {
-  const RED = '#E50012', CREAM = '#FFFBF0', YELLOW = '#FFD400', INK = '#0E0A07';
+  const BG = LANG === 'en' ? '#0A66E8' : '#E50012', CREAM = '#FFFBF0', YELLOW = '#FFD400', INK = '#0E0A07';
   const c = document.getElementById('c'), x = c.getContext('2d');
   const clamp = v => Math.max(0, Math.min(1, v));
   const prog = (t, a, d) => clamp((t - a) / d);
@@ -106,7 +106,7 @@ function page_main(LANG) {
     // 9:16에서는 포스터를 조금 줄여, 앱 버튼·설명글에 가리지 않는 위치에 둔다
     const tall = c.height === 1920, k = c.width / 1000;
     x.setTransform(k, 0, 0, k, 0, 0);
-    x.globalAlpha = 1; x.fillStyle = RED; x.fillRect(0, 0, 1000, c.height / k);
+    x.globalAlpha = 1; x.fillStyle = BG; x.fillRect(0, 0, 1000, c.height / k);
     if (tall) { x.translate(50, 140); x.scale(0.9, 0.9); }
 
     x.save();
@@ -165,7 +165,7 @@ function page_main(LANG) {
       let wob = Math.sin(b * 26) * 0.28 * (1 - b);
       if (t >= 9 && t < 11) wob += Math.sin((t - 9) * Math.PI * 4) * 0.08;
       boom(E.bang, 7.25, 0.9);
-      if (wob) { x.fillStyle = RED; x.fillRect(E.bang.cx - E.bang.w / 2 - 20, E.bang.cy - E.bang.h / 2 - 25, E.bang.w + 60, E.bang.h + 45); put(E.bang, { rot: wob }); }
+      if (wob) { x.fillStyle = BG; x.fillRect(E.bang.cx - E.bang.w / 2 - 20, E.bang.cy - E.bang.h / 2 - 25, E.bang.w + 60, E.bang.h + 45); put(E.bang, { rot: wob }); }
     }
 
     // 하단 정보 띠
