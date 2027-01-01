@@ -125,7 +125,9 @@ export const laborCalculators: Record<string, Calculator> = {
         const t = monthlyIncomeTax(base, family, children, Number(v.s('taxRatio')) || 100);
         total = i.employee + t.tax + t.local;
         deductions.push(r('국민연금', i.pension), r('건강보험', i.health), r('장기요양', i.care), r('고용보험', i.employment), r('근로소득세', t.tax), r('지방소득세', t.local));
-        if (short) insights.push('주 15시간 미만은 국민연금·건강보험을 빼고 계산했습니다. 고용보험은 3개월 미만으로 일하면 제외될 수 있습니다.');
+        if (short) insights.push(std.year >= 2027
+          ? '주 15시간 미만은 국민연금·건강보험을 빼고 계산했습니다. 2027년부터 고용보험 가입은 근로시간 대신 소득(보수) 기준으로 바뀌어 월 보수가 일정 금액(보도 기준 80만원) 미만이면 제외될 수 있습니다.'
+          : '주 15시간 미만은 국민연금·건강보험을 빼고 계산했습니다. 고용보험은 3개월 미만으로 일하면 제외될 수 있습니다.');
         insights.push('근로소득세는 간이세액표 기준의 매달 원천징수액입니다. 최종 세금은 연말정산에서 정산합니다.');
         if (std.employment.note) insights.push(std.employment.note);
       }
