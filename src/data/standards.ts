@@ -1,5 +1,5 @@
 // 법정 요율·기준 관리 모듈. 값을 바꿀 때는 source 와 history 를 함께 갱신한다.
-export const LAST_UPDATED = '2026-12-24';
+export const LAST_UPDATED = '2027-01-01';
 
 export interface YearStandard {
   year: number;
@@ -22,7 +22,7 @@ export const standards: Record<number, YearStandard> = {
     year: 2027, minimumWage: 10700, monthlyHours: 209,
     pension: { total: 10, floor: 410000, ceiling: 6590000 },
     health: { total: 7.19 }, longTermCareOfIncome: 0.9994,
-    employment: { unemployment: 1.8, note: '2027년 고용보험(실업급여) 요율 변경은 공포 여부를 확인하지 못해 2026년 요율(1.8%)을 적용합니다. 확정 고시를 확인해 직접 수정하세요.' },
+    employment: { unemployment: 2.0 },
   },
 };
 
@@ -69,7 +69,7 @@ export const sources = {
   minimumWage: { name: '고용노동부·최저임금위원회 (2027년: 2026.8.5. 고시)', url: 'https://www.minimumwage.go.kr/minWage/policy/decisionMain.do', effective: '매년 1월 1일' },
   pension: { name: '국민연금공단 / 보건복지부', url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148957832', effective: '보험료율 1월 1일, 기준소득월액 상·하한 2026.7.1.~2027.6.30.' },
   health: { name: '보건복지부 (2027년 건강보험료율 동결, 장기요양 0.9994%)', url: 'https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1493144&mid=a10503010100&nPage=1', effective: '2027.1.1.' },
-  employment: { name: '고용산재보험료징수법 시행령', url: 'https://www.law.go.kr/법령/고용보험및산업재해보상보험의보험료징수등에관한법률시행령', effective: '현행' },
+  employment: { name: '고용산재보험료징수법 시행령 (2027년 실업급여 2.0%, 노사 각 1.0%: 고용노동부 보도자료 2026.12.29. 국무회의 의결)', url: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=20490', effective: '2027.1.1. (2026년 1.8%)' },
   labor: { name: '근로기준법', url: 'https://www.law.go.kr/법령/근로기준법', effective: '현행' },
   withholding: { name: '소득세법(사업소득 원천징수 3%, 지방소득세 별도)', url: 'https://www.law.go.kr/법령/소득세법', effective: '현행' },
   earnedTax: { name: '소득세법 시행령 별표2 근로소득 간이세액표', url: 'https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=1001063628', effective: '2026.3.1. 이후 원천징수분' },
@@ -82,4 +82,5 @@ export type SourceKey = keyof typeof sources;
 
 export const changeHistory = [
   { date: '2026-12-24', text: '최초 등록: 2026·2027년 최저임금, 4대보험 요율, 부가세·소득세·카드수수료 기준' },
+  { date: '2027-01-01', text: '2027년 고용보험 실업급여 보험료율 1.8% → 2.0%(노사 각 1.0%) 반영 (2026.12.29. 국무회의 의결)' },
 ];

@@ -172,9 +172,9 @@ describe('계산값 검증 (손으로 계산한 기대값)', () => {
     expect(val('insurance', raw, '국민연금(각각)')).toBe(150_000);
     expect(val('insurance', raw, '건강보험(각각)')).toBe(107_850);
     expect(val('insurance', raw, '장기요양(각각)')).toBe(14_990);
-    expect(val('insurance', raw, '고용보험 실업급여(각각)')).toBe(27_000);
-    expect(val('insurance', raw, '근로자 공제 합계')).toBe(299_840);
-    expect(val('insurance', raw, '사업주 부담 합계')).toBe(299_840 + 7_500 + 30_000);
+    expect(val('insurance', raw, '고용보험 실업급여(각각)')).toBe(30_000);
+    expect(val('insurance', raw, '근로자 공제 합계')).toBe(302_840);
+    expect(val('insurance', raw, '사업주 부담 합계')).toBe(302_840 + 7_500 + 30_000);
     expect(val('insurance', { ...raw, pay: '10,000,000' }, '국민연금(각각)')).toBe(329_500);
     expect(val('insurance', { ...raw, pensionRate: '9' }, '국민연금(각각)')).toBe(135_000);
   });
