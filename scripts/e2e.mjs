@@ -47,7 +47,7 @@ page.on('dialog', (d) => d.accept());
 await page.goto(`${base}/calculators`);
 for (const q of ['원가', '직원', '월급', '배달', '본전', '식재료', '마진', '임대료']) {
   await page.getByRole('searchbox').fill(q);
-  check(await page.locator('.search .list a').count() > 0, `검색 결과 없음 ${q}`);
+  check(await page.locator('section[aria-label="검색 결과"] .list a').count() > 0, `검색 결과 없음 ${q}`);
 }
 // 즐겨찾기 저장 유지
 await page.goto(`${base}/calculators/break-even`);

@@ -1,12 +1,12 @@
-import { ChevronRight, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Search, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import CalcList from '../components/CalcList';
 import CategoryIcon from '../components/Icon';
-import { calculators, categories, supportPages } from '../data/catalog';
+import { calculators, categories, popularSlugs, supportPages } from '../data/catalog';
+import { search } from '../lib/search';
 import { toneOf } from '../lib/tone';
 import { clearHistory, removeHistory, useFavorites, useHistory } from '../lib/storage';
-import { SearchBox } from './Home';
 import NotFound from './NotFound';
 
 const SupportList = () => (
@@ -24,26 +24,107 @@ const SupportList = () => (
 );
 const inCategory = (id: string) => calculators.filter((c) => c.category === id).map((c) => c.slug);
 
+/** 모바일 분야 띠에 쓰는 짧은 이름 */
+const chipName: Record<string, string> = { cost: '원가', labor: '급여', profit: '손익', delivery: '배달', tax: '세금', startup: '창업', finance: '자금', operation: '운영', food: '외식', support: '지원' };
+const QUICK = ['직원 월급', '배달 수익', '부가세', '카드 수수료', '본전'];
+
+function Results({ q }: { q: string }) {
+  const found = search(q);
+  const calcs = found.filter((i) => i.kind === 'calc').map((i) => i.slug);
+  const support = found.filter((i) => i.kind === 'support');
+  return (
+    <section aria-label="검색 결과">
+      <p className="result-count" role="status" aria-live="polite">{found.length ? <>‘{q.trim()}’ 검색 결과 <b>{found.length}개</b></> : <>‘{q.trim()}’에 맞는 계산기가 없습니다.</>}</p>
+      {calcs.length > 0 && <CalcList slugs={calcs} />}
+      {support.length > 0 && (
+        <ul className="list" style={{ marginTop: 10 }}>
+          {support.map((s) => (
+            <li key={s.path} className={toneOf('support')}>
+              <Link to={s.path}><span className="ico"><CategoryIcon name="landmark" /></span><span className="body"><em>{s.category}</em><strong>{s.name}</strong><small>{s.description}</small></span><ChevronRight className="go" aria-hidden /></Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {found.length === 0 && (
+        <>
+          <h2>이런 계산기는 어떠세요?</h2>
+          <CalcList slugs={popularSlugs} />
+        </>
+      )}
+    </section>
+  );
+}
+
 export function AllCalculators() {
-  const [filter, setFilter] = useState('all');
+  const [q, setQ] = useState('');
+  const [active, setActive] = useState(categories[0].id);
+  const input = useRef<HTMLInputElement>(null);
   // 홈의 '계산기 찾기'에서 오면 검색창에 바로 입력할 수 있게
   const focusSearch = (useLocation().state as { focus?: string } | null)?.focus === 'search';
+  useEffect(() => { if (focusSearch) input.current?.focus(); }, [focusSearch]);
+  const favorites = useFavorites();
+  const history = useHistory();
+  const mine = [...new Set([...[...history].sort((a, b) => b.at - a.at).map((h) => h.slug), ...favorites])]
+    .filter((s) => calculators.some((c) => c.slug === s)).slice(0, 4);
+  const searching = q.trim() !== '';
+
+  // 스크롤 위치에 맞춰 분야 띠의 현재 분야 표시
+  useEffect(() => {
+    if (searching) return;
+    const els = categories.map((c) => document.getElementById(`cat-${c.id}`)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver((entries) => {
+      const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (top) setActive(top.target.id.slice(4));
+    }, { rootMargin: '-140px 0px -60% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [searching]);
+
+  const jump = (id: string) => {
+    setActive(id);
+    document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelector(`.cat-strip [data-id="${id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  };
+
   return (
-    <>
+    <div className="catalog">
       <h1>전체 계산기 <span className="count">{calculators.length}종</span></h1>
-      <SearchBox autoFocus={focusSearch} />
-      <div className="chips filter" role="group" aria-label="분야 선택">
-        {[{ id: 'all', name: '전체' }, ...categories].map((c) => (
-          <button key={c.id} type="button" className={c.id === 'all' ? '' : toneOf(c.id)} aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.name}</button>
-        ))}
+      <div className="search">
+        <div className="search-input">
+          <Search aria-hidden />
+          <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="원가, 월급, 배달, 본전…" aria-label="계산기 검색" enterKeyHint="search" />
+          {searching && <button type="button" className="icon-btn" onClick={() => { setQ(''); input.current?.focus(); }} aria-label="검색어 지우기"><X /></button>}
+        </div>
+        {!searching && (
+          <div className="quick" role="group" aria-label="자주 찾는 검색어">
+            {QUICK.map((w) => <button key={w} type="button" onClick={() => setQ(w)}>{w}</button>)}
+          </div>
+        )}
       </div>
-      {categories.filter((c) => filter === 'all' || filter === c.id).map((c) => (
-        <section key={c.id}>
-          <h2 className={`with-icon ${toneOf(c.id)}`}><CategoryIcon name={c.icon} />{c.name}</h2>
-          {c.id === 'support' ? <SupportList /> : <CalcList slugs={inCategory(c.id)} />}
-        </section>
-      ))}
-    </>
+      {searching ? <Results q={q} /> : (
+        <>
+          {mine.length > 0 && (
+            <section>
+              <h2>최근·즐겨찾기</h2>
+              <CalcList slugs={mine} compact />
+            </section>
+          )}
+          <nav className="cat-strip" aria-label="분야로 이동">
+            {categories.map((c) => (
+              <button key={c.id} type="button" data-id={c.id} className={toneOf(c.id)} aria-current={active === c.id ? 'true' : undefined} onClick={() => jump(c.id)}>
+                <span className="long">{c.name}</span><span className="short" aria-hidden>{chipName[c.id]}</span>
+              </button>
+            ))}
+          </nav>
+          {categories.map((c) => (
+            <section key={c.id} id={`cat-${c.id}`} className="cat-section">
+              <h2 className={`with-icon ${toneOf(c.id)}`}><CategoryIcon name={c.icon} />{c.name}</h2>
+              {c.id === 'support' ? <SupportList /> : <CalcList slugs={inCategory(c.id)} compact />}
+            </section>
+          ))}
+        </>
+      )}
+    </div>
   );
 }
 

@@ -1,12 +1,9 @@
 import { APP_NAME } from '../platform';
-import { ArrowRight, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Faq from '../components/Faq';
 import CategoryIcon from '../components/Icon';
 import HomeStatement from '../components/HomeStatement';
 import { calculators, categories, popularSlugs, supportPages } from '../data/catalog';
-import { search } from '../lib/search';
 import { useHistory } from '../lib/storage';
 import { toneOf } from '../lib/tone';
 
@@ -15,24 +12,6 @@ const shortName = (name: string) => name.replace(/ ?계산기$/, '');
 const RECENT_MAX = 4;
 /** 분야 카드 설명: 그 분야에 실제로 있는 화면 이름 두 개 */
 const examplesOf = (id: string) => (id === 'support' ? supportPages.map((s) => s.name) : calculators.filter((c) => c.category === id).map((c) => shortName(c.name))).slice(0, 2).join(', ');
-
-export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
-  const [q, setQ] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (autoFocus) input.current?.focus(); }, [autoFocus]);
-  const found = search(q);
-  return (
-    <div className="search">
-      <div className="search-input"><Search aria-hidden /><input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="원가, 월급, 배달, 본전…" aria-label="계산기 검색" /></div>
-      {q.trim() && (
-        <ul className="list">
-          {found.length === 0 && <li className="empty">"{q}"에 해당하는 계산기가 없습니다.</li>}
-          {found.map((i) => <li key={i.path}><Link to={i.path}><span><strong>{i.name}</strong><small>{i.category}</small></span><ArrowRight aria-hidden /></Link></li>)}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 function Card({ slug }: { slug: string }) {
   const c = calculators.find((x) => x.slug === slug);

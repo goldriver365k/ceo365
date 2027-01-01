@@ -400,3 +400,25 @@ section > details.card:last-child { border-radius: 0 0 var(--radius) var(--radiu
 /* PDF 저장 안내문이 없을 때는 자리를 차지하지 않는다 */
 .pdf-notice { margin: 8px 0; min-height: 0; }
 .pdf-notice:empty { margin: 4px 0; }
+
+/* 전체 계산기: 검색 중심, 짧은 목록, 분야 띠 */
+.catalog .search { max-width: none; margin: 0 0 8px; }
+.catalog .search-input .icon-btn { margin-right: -12px; color: var(--muted); }
+.quick { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+.quick::-webkit-scrollbar { display: none; }
+.quick button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; }
+.quick button:hover { border-color: var(--primary); color: var(--primary); }
+.result-count { margin: 14px 0 10px; color: var(--muted); }
+.result-count b { color: var(--text); }
+.cat-strip { position: sticky; top: calc(var(--header-h, 65px) + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; gap: 8px; overflow-x: auto; margin: 16px -16px 0; padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.toss .cat-strip { top: 0; }
+.cat-strip::-webkit-scrollbar { display: none; }
+.cat-strip button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--c-line, var(--line)); background: var(--surface); color: var(--c, var(--text)); font: inherit; font-weight: 800; cursor: pointer; }
+.cat-strip button[aria-current='true'] { background: var(--c); border-color: var(--c); color: #fff; }
+.cat-strip .short { display: none; }
+@media (max-width: 719px) { .cat-strip .long { display: none; } .cat-strip .short { display: inline; } }
+.cat-section { scroll-margin-top: calc(var(--header-h, 65px) + 76px); }
+.list.compact a { padding-top: 10px; padding-bottom: 10px; }
+.list.compact a small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 720px) { .cat-strip { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; } }
+.cat-strip { box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax -12px); }

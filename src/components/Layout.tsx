@@ -16,7 +16,8 @@ export default function Layout() {
       <header className="header">
         <div className="wrap">
           {/* 토스에서는 공통 내비게이션 바의 뒤로가기를 사용한다 */}
-          {!isToss && pathname !== '/' && (
+          {/* 하단 탭에서 바로 가는 화면(홈·전체 계산기·즐겨찾기·계산기록)에는 뒤로가기를 두지 않는다 */}
+          {!isToss && !['/', '/calculators', '/favorites', '/history'].includes(pathname) && (
             <button className="icon-btn" onClick={() => (key === 'default' ? navigate('/') : navigate(-1))} aria-label="뒤로가기"><ChevronLeft /></button>
           )}
           {/* 토스는 내비게이션 바에 로고·이름이 있으므로 자체 로고를 다시 두지 않는다 */}
